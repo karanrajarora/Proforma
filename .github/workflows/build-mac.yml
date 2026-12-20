@@ -1,0 +1,42 @@
+name: Build Mac app
+on:
+  workflow_dispatch:
+  push:
+    paths: ['mac/**', 'full/index.html', '.github/workflows/build-mac.yml']
+permissions:
+  contents: write
+jobs:
+  mac:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Bundle the offline app
+        run: |
+          mkdir -p mac/app
+          cp full/index.html mac/app/index.html
+      - name: Build universal .app (Apple Silicon + Intel)
+        working-directory: mac
+        run: |
+          npm install --no-audit --no-fund
+          npx electron-builder --mac dir --universal --publish never
+      - name: Sign ad hoc and make DMG
+        run: |
+          APP="$(ls -d mac/dist/mac-universal/*.app)"
+          codesign --force --deep --sign - "$APP"
+          codesign --verify --deep --strict "$APP"
+          mkdir -p out stage
+          cp -R "$APP" stage/
+          ln -s /Applications stage/Applications
+          hdiutil create -volname "Proforma Invoices" -srcfolder stage -ov -format UDZO "out/Proforma-Invoices.dmg"
+          ditto -c -k --keepParent "$APP" "out/Proforma-Invoices.zip"
+          ls -la out
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="mac-v${{ github.run_number }}"
+          gh release create "$TAG" out/Proforma-Invoices.dmg out/Proforma-Invoices.zip \
+            --title "Proforma Invoices for Mac ($TAG)" \
+            --notes "Download Proforma-Invoices.dmg, drag the app into Applications. First launch: right-click the app, choose Open, then Open again."

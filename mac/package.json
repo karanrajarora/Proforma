@@ -1,0 +1,27 @@
+{
+  "name": "proforma-invoices",
+  "productName": "Proforma Invoices",
+  "version": "1.0.0",
+  "description": "State Express Industries proforma invoice generator",
+  "main": "main.js",
+  "author": "State Express Industries",
+  "license": "UNLICENSED",
+  "private": true,
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "in.stateexpress.proforma",
+    "productName": "Proforma Invoices",
+    "files": ["main.js", "app/**/*"],
+    "mac": {
+      "target": "dir",
+      "icon": "build/icon.png",
+      "category": "public.app-category.business",
+      "identity": null,
+      "darkModeSupport": true
+    },
+    "directories": { "output": "dist" }
+  }
+}
