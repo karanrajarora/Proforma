@@ -254,6 +254,67 @@ body.desktop .app.noside .toolbar{padding-left:84px}
 .seg button.on{background:var(--bg-3);color:var(--text)}
 .pv-scroll{flex:1;overflow:auto;padding:4px 24px 40px;display:flex;justify-content:center;align-items:flex-start}
 .paper-wrap{flex:none}
+/* ── invoice look v2 (matches the rate card) ── */
+.v2 .page{display:flex;flex-direction:column;padding:44px 48px 30px;color:#26262a}
+.v2{--acc:#d97757;--card:#f4f4f6;--lab:#26262a;--hl:#f1f2f4;--hlt:#26262a;--due:#26262a;--tag:#26262a;--tagbg:#e9e9ec}
+.v2.t-orange{--card:#fdf1ec;--lab:#a8502f;--hl:#fdf1ec;--hlt:#a8502f;--due:#d97757;--tag:#a8502f;--tagbg:#fbe1d6}
+.v2 .h{display:flex;justify-content:space-between;align-items:flex-start;flex:none}
+.v2 .brand{display:flex;gap:14px;align-items:center}.v2 .brand svg{width:52px;height:52px;flex:none}
+.v2 .brand b{display:block;font-size:19px;font-weight:800;letter-spacing:.2px}.v2 .brand span{font-size:11px;color:#6c6c74;line-height:1.5;display:block}
+.v2 .ttl{margin:4px 0 0;font-size:30px;font-weight:700;letter-spacing:-.5px;line-height:1.1;white-space:nowrap}
+.v2 .bar{flex:none;height:4px;background:var(--acc);border-radius:2px;margin:calc(20px*max(var(--k),.7)) 0 calc(18px*max(var(--k),.7))}
+.v2 .info{flex:none;display:flex;gap:10px;margin-bottom:calc(22px*max(var(--k),.6))}
+.v2 .info>div{background:var(--card);border-radius:12px;padding:calc(13px*var(--k)) 16px}
+.v2 .bill{flex:1.6;min-width:0}.v2 .meta{flex:1;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-content:start}
+.v2 .lab{display:block;font-size:10.5px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--lab);margin-bottom:4px}
+.v2 .meta .lab{grid-column:1/-1}
+.v2 .bill b{font-size:16px;font-weight:700;display:block;word-break:break-word}.v2 .bill small{font-size:11.5px;color:#4a4a52;line-height:1.45;display:block;margin-top:3px;white-space:pre-line}
+.v2 .meta span{font-size:12px;color:#6c6c74}.v2 .meta b{font-size:12.5px;text-align:right;font-weight:700}
+.v2 .tbl{flex:none}
+.v2 .th,.v2 .tr{display:grid;grid-template-columns:1fr 92px 100px 118px}
+.v2 .th{font-size:11.5px;font-weight:700;border-bottom:2px solid #e2e2e6;border-top:1px solid #ececee}
+.v2 .th>div{padding:9px 8px;text-align:center}.v2 .th>div:first-child{text-align:left}
+.v2 .th small{display:block;font-weight:400;font-size:10px;color:#8a8a92}
+.v2 .tr{border-bottom:1px solid #ececee;font-size:calc(13px*max(var(--k),.85))}
+.v2 .tr>div{padding:calc(12px*var(--k)) 8px}
+.v2 .tr:nth-child(odd)>div:not(.am){background:#fafafb}
+.v2 .th .am,.v2 .tr .am{background:var(--hl);text-align:right}.v2 .tr .am b{color:var(--hlt);font-weight:700}
+.v2 .it b{font-size:calc(13.5px*max(var(--k),.85));font-weight:700}
+.v2 .it .d{font-size:calc(10.5px*max(var(--k),.85));color:#6c6c74;margin-top:calc(4px*var(--k));line-height:1.45}
+.v2 .it .d div{display:inline}.v2 .it .d div+div::before{content:" · "}
+.v2 .tag{font-size:9.5px;font-weight:600;color:var(--tag);background:var(--tagbg);border-radius:20px;padding:2px 7px;margin-left:6px;vertical-align:2px;white-space:nowrap}
+.v2 .num{text-align:center;white-space:nowrap}.v2 .num i{display:block;font-size:10.5px;color:#8a8a92;margin-top:2px}
+.v2 .sum{flex:none;display:flex;gap:14px;margin-top:calc(14px*var(--k));align-items:stretch}
+.v2 .sum .side{flex:1;display:flex;flex-direction:column;gap:8px;justify-content:flex-start;padding-top:2px}
+.v2 .chip{align-self:flex-start;display:inline-flex;align-items:baseline;gap:8px;background:var(--tagbg);color:var(--tag);border-radius:10px;padding:8px 14px}
+.v2 .chip span{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px}.v2 .chip b{font-size:18px;font-weight:800}
+.v2 .hsn{font-size:10.5px;color:#6c6c74}.v2 .hsn b{color:#26262a;font-weight:600}
+.v2 .tot{width:250px;font-size:12.5px}.v2 .tot div{display:flex;justify-content:space-between;padding:4px 0;color:#4a4a52}.v2 .tot div b{color:#26262a}
+.v2 .tot .t{border-top:1px solid #ececee;margin-top:4px;padding-top:8px}
+.v2 .due{background:var(--due);color:#fff;border-radius:12px;padding:12px 18px;min-width:210px;display:flex;flex-direction:column;justify-content:center}
+.v2 .due span{font-size:11.5px;opacity:.85}.v2 .due b{font-size:26px;font-weight:800;letter-spacing:-.3px;white-space:nowrap}
+.v2 .payrow{flex:none;margin-top:auto;padding-top:calc(18px*var(--k));display:grid;grid-template-columns:1fr 46px var(--qrw,220px);align-items:end}
+.v2 .payrow .lcol{display:flex;flex-direction:column;gap:10px;min-width:0}
+.v2 .pay{background:var(--card);border-left:4px solid var(--acc);border-radius:12px;padding:12px 16px 12px 14px}
+.v2 .pay .lab{font-size:11.5px;margin-bottom:6px}
+.v2 .pay ul{margin:0;padding:0;list-style:none}
+.v2 .pay li{position:relative;padding-left:16px;font-size:12px;line-height:1.5;color:#26262a;font-weight:500;margin-top:3px}
+.v2 .pay li::before{content:"";position:absolute;left:2px;top:7px;width:6px;height:6px;border-radius:50%;background:var(--acc)}
+.v2 .bank{border:1px solid #e2e2e6;border-radius:12px;padding:12px 16px}
+.v2 .bank .grid{display:grid;grid-template-columns:118px 1fr;gap:3px 8px;font-size:11.5px;color:#4a4a52}.v2 .bank .grid b{color:#26262a}
+.v2 .arrow{align-self:center;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--acc);font-size:9.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase}
+.v2 .arrow svg{width:40px;height:20px}
+.v2 .payrow .arrow{align-self:end;margin-bottom:46px}
+.v2 .p2box .arrow{align-self:center;margin:0}
+.v2 .qr img{display:block;width:100%;border-radius:10px}
+.v2 .qr small{display:block;text-align:center;font-size:10px;color:#6c6c74;margin-top:5px}
+.v2 .foot{flex:none;margin-top:calc(14px*var(--k));border-top:1px solid #ececee;padding-top:10px;display:flex;justify-content:space-between;font-size:10.5px;color:#6c6c74}
+.v2 .foot b{color:#26262a;font-weight:600}
+.v2 .pg1.two .pay{margin-top:auto}
+.v2 .p2box{margin-top:calc(26px);display:grid;grid-template-columns:1fr 46px 300px;align-items:center}
+.v2 .p2box .bank{padding:18px 20px}.v2 .p2box .bank .grid{font-size:13px;gap:6px 10px;grid-template-columns:140px 1fr}
+.v2.compact .it .d{margin-top:1px}
+
 .paper-wrap .doc{--gap:26px;transform-origin:0 0}
 .paper-wrap .page{box-shadow:0 1px 0 rgba(255,255,255,.04),0 18px 50px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.4);border-radius:3px}
 .menu{position:absolute;right:0;top:34px;min-width:210px;background:rgba(44,44,48,.96);backdrop-filter:blur(20px);border:1px solid var(--line-2);border-radius:10px;padding:5px;box-shadow:0 12px 40px rgba(0,0,0,.55);z-index:40}
@@ -972,57 +1033,9 @@ function paymentLines(inv){
   }
   return L;
 }
-function paperHTML(inv){
-  const c = calc(inv), pay = paymentLines(inv);
-  const rows = inv.items.map((it, i) => {
-    const lines = itemLines(it).map(l => `<div>${esc(l)}</div>`).join('');
-    const q = String(it.qty ?? '').trim();
-    return `<div class="p-row"><div class="it"><b>${esc(itemTitle(it))}</b>${lines}</div><div class="q">${esc(q)}${boxNote(it)}</div><div class="r">${inr(num(it.price))}</div><div class="r">${inr(c.lines[i])}</div></div>`;
-  }).join('');
-  const taxLabel = `${esc((inv.taxName || '').trim() || 'Tax')} (${fmtRate(c.rate)}%)${c.mixed ? ' on ' + inr(c.taxable) : ''}`;
-  const tl = [];
-  if (c.taxOn || c.roundAdj > 0) tl.push(`<div class="l"><span>Subtotal</span><span>${inr(c.sub)}</span></div>`);
-  if (c.taxOn) tl.push(`<div class="l"><span>${taxLabel}</span><span>${inr(c.gst)}</span></div>`);
-  if (c.roundAdj > 0) tl.push(`<div class="l"><span>Round off</span><span>${inr(c.roundAdj)}</span></div>`);
-  tl.push(`<div class="l total"><span>Total</span><span>${inr(c.total)}</span></div>`);
-  const totals = tl.join('');
-  const addr = (inv.address || '').trim();
-  const refLine = [fmtDate(inv.date), (inv.customer || '').trim()].filter(Boolean).join(' · ');
-  return `<div class="doc" style="--k:1;--tint:${TINTS[inv.tint] || TINTS.gray}">
-<div class="page pg1">
-  <div class="p-head"><div>${markSVG('p-logo','#262626')}</div>
-    <div class="p-id"><div class="t">Proforma Invoice</div><div class="n">${CO.name}</div><div class="a">${CO.addr.map(esc).join('<br>')}</div><div class="g">GST: ${CO.gst}</div></div></div>
-  <div class="p-band"><div><div class="bt">Bill to</div><div class="bn">${esc(inv.customer)}</div>${addr ? `<div class="ba">${esc(addr)}</div>` : ''}</div>
-    <div><div class="lb">Proforma Invoice #</div><div class="lb">Date</div></div>
-    <div><div class="vl">${esc(inv.number)}</div><div class="vl">${esc(fmtDate(inv.date))}</div></div></div>
-  <div class="p-table"><div class="p-th"><div>Item</div><div class="q">Quantity (pkt)</div><div class="r">Price</div><div class="r">Amount</div></div>${rows}${boxTotalRow(inv)}</div>
-  <div class="p-tot">${totals}</div>
-  <div class="p-due"><div class="k">Amount due</div><div class="v">${inr(c.total)}</div></div>
-  ${pay.length ? `<div class="p-pay"><h5>Payment instruction</h5>${pay.map(l => `<p>${esc(l)}</p>`).join('')}</div>` : ''}
-  <div class="p-foot"><span><b>Bank details and the UPI QR code are on page 2.</b></span><span>Page 1 of 2</span></div>
-</div>
-<div class="page pg2">
-  <div class="p2-head"><div class="mini">${markSVG('', '#262626')}<b>${CO.name}</b></div><div class="ref"><b>Proforma Invoice ${esc(inv.number)}</b>${esc(refLine)}</div></div>
-  <div class="p2-bank"><div class="bl"><div class="bh">Company's Bank Details</div>
-      <div class="r2"><span>Bank Name</span><span>: <b>${esc(BANK.bank)}</b></span></div>
-      <div class="r2"><span>A/c No.</span><span>: <b>${esc(BANK.acct)}</b></span></div>
-      <div class="r2"><span>Branch &amp; IFS Code</span><span>: <b>${esc(BANK.branch)}</b></span></div></div>
-    <div class="br"><b>for State Express Industries</b><span>Authorised Signatory</span></div></div>
-  <div class="p2-qr"><img src="${QR_SRC}" alt="UPI payment QR code"></div>
-  <div class="p-foot"><span></span><span>Page 2 of 2</span></div>
-</div>
-</div>`;
-}
+function paperHTML(inv){ return v2Doc(inv, 'two'); }
 /* shrink page-1 item rows until the whole first page fits one A4 sheet */
-function fitDoc(doc){
-  const pg = doc.querySelector('.pg1');
-  const over = () => pg.offsetHeight > PAGE_H + .5;
-  const shrink = floor => { let k = 1; doc.style.setProperty('--k', k); while (over() && k > floor){ k = Math.round((k - .03) * 100) / 100; doc.style.setProperty('--k', k); } return k; };
-  doc.classList.remove('compact');
-  let k = shrink(.72);                       /* step 1: shrink text and spacing */
-  if (over()){ doc.classList.add('compact'); k = shrink(.5); }  /* step 2: put each item's detail lines on one line */
-  return k;
-}
+function fitDoc(doc){ return v2Fit(doc); }
 
 /* ───────────── storage ───────────── */
 function loadLocal(){ try { const raw = localStorage.getItem(KEY); return raw ? JSON.parse(raw) : null; } catch { return null; } }
@@ -1536,54 +1549,9 @@ function qfHTML(){
 }
 
 
-function paperHTML1(inv){
-  const c = calc(inv), pay = paymentLines(inv);
-  const rows = inv.items.map((it, i) => {
-    const lines = itemLines(it).map(l => `<div>${esc(l)}</div>`).join('');
-    const q = String(it.qty ?? '').trim();
-    return `<div class="p-row"><div class="it"><b>${esc(itemTitle(it))}</b>${lines}</div><div class="q">${esc(q)}${boxNote(it)}</div><div class="r">${inr(num(it.price))}</div><div class="r">${inr(c.lines[i])}</div></div>`;
-  }).join('');
-  const taxLabel = `${esc((inv.taxName || '').trim() || 'Tax')} (${fmtRate(c.rate)}%)${c.mixed ? ' on ' + inr(c.taxable) : ''}`;
-  const tl = [];
-  if (c.taxOn || c.roundAdj > 0) tl.push(`<div class="l"><span>Subtotal</span><span>${inr(c.sub)}</span></div>`);
-  if (c.taxOn) tl.push(`<div class="l"><span>${taxLabel}</span><span>${inr(c.gst)}</span></div>`);
-  if (c.roundAdj > 0) tl.push(`<div class="l"><span>Round off</span><span>${inr(c.roundAdj)}</span></div>`);
-  tl.push(`<div class="l total"><span>Total</span><span>${inr(c.total)}</span></div>`);
-  const totals = tl.join('');
-  const addr = (inv.address || '').trim();
-  const refLine = [fmtDate(inv.date), (inv.customer || '').trim()].filter(Boolean).join(' · ');
-  return `<div class="doc" style="--k:1;--tint:${TINTS[inv.tint] || TINTS.gray}">
-<div class="page pg1">
-  <div class="p-head"><div>${markSVG('p-logo','#262626')}</div>
-    <div class="p-id"><div class="t">Proforma Invoice</div><div class="n">${CO.name}</div><div class="a">${CO.addr.map(esc).join('<br>')}</div><div class="g">GST: ${CO.gst}</div></div></div>
-  <div class="p-band"><div><div class="bt">Bill to</div><div class="bn">${esc(inv.customer)}</div>${addr ? `<div class="ba">${esc(addr)}</div>` : ''}</div>
-    <div><div class="lb">Proforma Invoice #</div><div class="lb">Date</div></div>
-    <div><div class="vl">${esc(inv.number)}</div><div class="vl">${esc(fmtDate(inv.date))}</div></div></div>
-  <div class="p-table"><div class="p-th"><div>Item</div><div class="q">Quantity (pkt)</div><div class="r">Price</div><div class="r">Amount</div></div>${rows}${boxTotalRow(inv)}</div>
-  <div class="p-tot">${totals}</div>
-  <div class="p-due"><div class="k">Amount due</div><div class="v">${inr(c.total)}</div></div>
-  <div class="p-payrow"><div class="pr-l">${pay.length ? `<div class="p-pay"><h5>Payment instruction</h5>${pay.map(l => `<p>${esc(l)}</p>`).join('')}</div>` : ''}
-    <div class="p2-bank"><div class="bl"><div class="bh">Company's Bank Details</div>
-      <div class="r2"><span>Bank Name</span><span>: <b>${esc(BANK.bank)}</b></span></div>
-      <div class="r2"><span>A/c No.</span><span>: <b>${esc(BANK.acct)}</b></span></div>
-      <div class="r2"><span>Branch &amp; IFS Code</span><span>: <b>${esc(BANK.branch)}</b></span></div></div>
-    <div class="br"><b>for State Express Industries</b><span>Authorised Signatory</span></div></div></div>
-  <div class="pr-r"><img src="${QR1_SRC}" alt="UPI payment QR code"></div></div>
-  <div class="p-foot"><span></span><span></span></div>
-</div>
-</div>`;
-}
-
+function paperHTML1(inv){ return v2Doc(inv, 'one'); }
 /* shrink page-1 item rows until the whole first page fits one A4 sheet */
-function fitDoc1(doc){
-  const pg = doc.querySelector('.pg1');
-  const over = () => pg.offsetHeight > PAGE_H + .5;
-  const shrink = floor => { let k = 1; doc.style.setProperty('--k', k); while (over() && k > floor){ k = Math.round((k - .03) * 100) / 100; doc.style.setProperty('--k', k); } return k; };
-  doc.classList.remove('compact');
-  let k = shrink(.72);                       /* step 1: shrink text and spacing */
-  if (over()){ doc.classList.add('compact'); k = shrink(.5); }  /* step 2: put each item's detail lines on one line */
-  return k;
-}
+function fitDoc1(doc){ return v2Fit(doc); }
 
 
 
@@ -1734,6 +1702,71 @@ function checkThen(kind, go){
   $('#sheet').querySelector('[data-sheet=cancel]').onclick = closeSheet;
   $('#sheet').querySelector('[data-sheet=ok]').onclick = () => { closeSheet(); go(); };
   $('#sheet').querySelector('[data-sheet=cancel]').focus();
+}
+
+/* ───────────── invoice look v2 (rate card style) ───────────── */
+function v2Title(it){
+  if (it.kind === 'other') return esc((it.name || '').trim() || 'Item');
+  const mm = shown(it.mm), inch = shown(it.inch);
+  let t = esc((it.name || '').trim() || 'Paper Straw');
+  if (mm && inch) t += ` ${esc(mm)} mm × ${esc(inch)} inches`; else if (mm) t += ` ${esc(mm)} mm`; else if (inch) t += ` ${esc(inch)} inches`;
+  return t + (it.wrap ? '<span class="tag">Individually Wrapped</span>' : '');
+}
+function v2Hsn(inv){
+  const set = new Set();
+  inv.items.forEach(it => { if (it.kind === 'other') return; const h = String(it.hsn ?? (/\bpla\b/i.test(it.name || '') ? '' : HSN_DEFAULT)).trim(); if (h) set.add(h); });
+  return [...set];
+}
+function v2Head(){
+  return `<div class="h"><div class="brand">${markSVG('', '#262626')}<div><b>${CO.name}</b><span>42/33 DLF Industrial Area, Kirti Nagar, Delhi 110015<br>GST: ${CO.gst} · strawsindia.com</span></div></div><div class="ttl">Proforma Invoice</div></div><div class="bar"></div>`;
+}
+function v2Bank(){
+  return `<div class="bank"><span class="lab">Bank details</span><div class="grid"><span>Bank Name</span><b>${esc(BANK.bank)}</b><span>A/c No.</span><b>${esc(BANK.acct)}</b><span>Branch &amp; IFS Code</span><b>${esc(BANK.branch)}</b></div></div>`;
+}
+const V2_ARROW = `<div class="arrow"><span>UPI</span><svg viewBox="0 0 40 20"><path d="M2 10h32M26 3l8 7-8 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>`;
+function v2Doc(inv, mode){
+  const c = calc(inv), pay = paymentLines(inv), one = mode === 'one';
+  const rows = inv.items.map((it, i) => {
+    const d = itemLines(it).filter(l => !/^HSN/.test(l)).map(l => `<div>${esc(l)}</div>`).join('');
+    const q = String(it.qty ?? '').trim(), bx = boxCount(it);
+    return `<div class="tr"><div class="it"><b>${v2Title(it)}</b>${d ? `<div class="d">${d}</div>` : ''}</div><div class="num">${esc(q)}${bx ? `<i>(${boxWord(bx)})</i>` : ''}</div><div class="num">${inr(num(it.price))}</div><div class="am"><b>${inr(c.lines[i])}</b></div></div>`;
+  }).join('');
+  const taxLabel = `${esc((inv.taxName || '').trim() || 'Tax')} (${fmtRate(c.rate)}%)${c.mixed ? ' on ' + inr(c.taxable) : ''}`;
+  const tl = [];
+  if (c.taxOn || c.roundAdj > 0) tl.push(`<div><span>Subtotal</span><b>${inr(c.sub)}</b></div>`);
+  if (c.taxOn) tl.push(`<div><span>${taxLabel}</span><b>${inr(c.gst)}</b></div>`);
+  if (c.roundAdj > 0) tl.push(`<div><span>Round off</span><b>${inr(c.roundAdj)}</b></div>`);
+  tl.push(`<div class="t"><span>Total</span><b>${inr(c.total)}</b></div>`);
+  const boxes = inv.items.map(boxCount).filter(Boolean), boxTotal = r2(boxes.reduce((a, b) => a + b, 0));
+  const hsn = v2Hsn(inv), addr = (inv.address || '').trim();
+  const payCard = pay.length ? `<div class="pay"><span class="lab">Payment instruction</span><ul>${pay.map(l => `<li>${esc(l)}</li>`).join('')}</ul></div>` : '';
+  const qr1 = typeof QR1_SRC !== 'undefined' ? QR1_SRC : QR_SRC;
+  const page1 = `<div class="page pg1${one ? '' : ' two'}">${v2Head()}
+  <div class="info"><div class="bill"><span class="lab">Bill to</span><b>${esc(inv.customer) || '&nbsp;'}</b>${addr ? `<small>${esc(addr)}</small>` : ''}</div>
+    <div class="meta"><span class="lab">Invoice</span><span>Proforma Invoice #</span><b>${esc(inv.number)}</b><span>Date</span><b>${esc(fmtDate(inv.date))}</b></div></div>
+  <div class="tbl"><div class="th"><div>Item</div><div>Quantity<small>packets</small></div><div>Price<small>per packet</small></div><div class="am">Amount</div></div>${rows}</div>
+  <div class="sum"><div class="side">${boxTotal >= 1 ? `<div class="chip"><span>Total boxes</span><b>${+boxTotal.toFixed(2)}</b></div>` : ''}${hsn.length ? `<div class="hsn">Paper straw HSN: <b>${hsn.map(esc).join(', ')}</b></div>` : ''}</div>
+    <div class="tot">${tl.join('')}</div><div class="due"><span>Amount due</span><b>${inr(c.total)}</b></div></div>
+  ${one ? `<div class="payrow"><div class="lcol">${payCard}${v2Bank()}</div>${V2_ARROW}<div class="qr"><img src="${qr1}" alt="UPI payment QR code"><small>Scan to pay by UPI</small></div></div>
+  <div class="foot"><b>for State Express Industries</b><span>Authorised Signatory</span></div>`
+  : `${payCard ? `<div class="payrow" style="grid-template-columns:1fr">${payCard}</div>` : '<div style="margin-top:auto"></div>'}
+  <div class="foot"><b>Bank details and the UPI QR code are on page 2.</b><span>Page 1 of 2</span></div>`}
+</div>`;
+  const page2 = one ? '' : `<div class="page pg2">${v2Head()}
+  <div class="info"><div class="bill"><span class="lab">Bill to</span><b>${esc(inv.customer) || '&nbsp;'}</b></div><div class="meta"><span class="lab">Invoice</span><span>Proforma Invoice #</span><b>${esc(inv.number)}</b><span>Date</span><b>${esc(fmtDate(inv.date))}</b></div></div>
+  <div class="p2box">${v2Bank()}${V2_ARROW}<div class="qr"><img src="${QR_SRC}" alt="UPI payment QR code"><small>Scan to pay by UPI</small></div></div>
+  <div class="foot" style="margin-top:auto"><b>for State Express Industries</b><span>Authorised Signatory · Page 2 of 2</span></div>
+</div>`;
+  return `<div class="doc v2 t-${inv.tint === 'orange' ? 'orange' : 'gray'}" style="--k:1">${page1}${page2}</div>`;
+}
+function v2Fit(doc){
+  const pg = doc.querySelector('.pg1');
+  const over = () => pg.scrollHeight > PAGE_H + .5;
+  const shrink = floor => { let k = 1; doc.style.setProperty('--k', k); while (over() && k > floor){ k = Math.round((k - .03) * 100) / 100; doc.style.setProperty('--k', k); } return k; };
+  doc.classList.remove('compact'); doc.style.removeProperty('--qrw');
+  let k = shrink(.6);
+  if (over()){ doc.style.setProperty('--qrw', '190px'); k = shrink(.4); }
+  return k;
 }
 /* ───────────── editor ───────────── */
 function itemCard(it, i, n){
