@@ -152,6 +152,17 @@ body.desktop .app.noside .toolbar{padding-left:84px}
 .add svg{width:15px;height:15px}
 .link{border:0;background:none;color:var(--accent);padding:0 0 0 4px;font-weight:500}
 .link:hover{color:var(--accent-2)}
+.group h3 .h3-act{float:right;text-transform:none;letter-spacing:0;font-size:12px;font-weight:500}
+.rc-grid{display:grid;grid-template-columns:1fr 1fr 1.2fr 1.2fr 28px;gap:6px 8px;align-items:center;background:var(--bg-1);border-radius:10px;padding:10px 12px;margin-bottom:12px}
+.rc-grid .hd{font-size:11px;color:var(--text-3)}
+.rc-grid .ttl{grid-column:1/-1;font-size:12.5px;font-weight:600;color:var(--text);margin-top:4px}
+.rc-grid .ttl small{font-weight:400;color:var(--text-3)}
+.rc-grid input{width:100%;min-width:0;height:28px;border-radius:7px;background:var(--bg-3);text-align:center;color:var(--text);border:0;font:inherit;font-size:13px}
+.rc-grid .icon{width:28px;height:28px;background:transparent;color:var(--text-3)}
+.rc-grid .icon:hover{color:var(--danger)}
+.rc-grid .addrow{grid-column:1/-1;justify-self:start}
+.sheet .chk{margin:0 0 14px;padding:0 0 0 18px;color:var(--text-2);font-size:13px;line-height:1.6}
+.sheet.wide{width:min(520px,calc(100vw - 24px));max-height:calc(100vh - 40px);overflow:auto}
 .switch{position:relative;width:42px;height:26px;flex:none;margin-left:auto}
 .switch input{position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%;cursor:pointer;z-index:1}
 .switch i{position:absolute;inset:0;background:var(--bg-3);border-radius:13px;transition:background .18s}
@@ -777,12 +788,28 @@ const PREFIX = 'SE', START_NUMBER = 1111;
 /* Rate card: price is per packet of 50 straws, box is packets per carton. Key is "mm x inches". */
 /* Individually wrapped straws: price is per packet of 100 wrapped straws, box is packets per carton. */
 const WRAP_STRAWS = 100;
-const WRAP_CARD = { '8x8':{ price:50, box:25 }, '10x8':{ price:65, box:20 } };
-const RATE_CARD = {
+const WRAP_CARD_DEFAULT = { '8x8':{ price:50, box:25 }, '10x8':{ price:65, box:20 } };
+const RATE_CARD_DEFAULT = {
   '6x8':{ price:11, box:150 }, '8x8':{ price:12, box:100 }, '8x10':{ price:18, box:80 },
   '10x8':{ price:19, box:60 }, '10x10':{ price:24, box:50 }, '12x8':{ price:32, box:40 }
 };
 const KEY = 'state-express-proforma-v1';
+const HSN_DEFAULT = '48070010';
+/* the rate card in use: starts as the defaults above, replaced by any saved edits */
+const RATE_CARD = {}, WRAP_CARD = {}, RC_KEY = 'state-express-ratecard-v1';
+function setRateCard(rc){
+  for (const [dst, src] of [[RATE_CARD, rc.plain], [WRAP_CARD, rc.wrap]]){
+    Object.keys(dst).forEach(k => delete dst[k]);
+    Object.entries(src || {}).forEach(([k, v]) => { if (/^\d+(\.\d+)?x\d+(\.\d+)?$/.test(k) && +v.price >= 0 && +v.box > 0) dst[k] = { price:+v.price, box:+v.box }; });
+  }
+}
+function loadRateCard(){
+  let rc = null;
+  try { rc = JSON.parse(localStorage.getItem(RC_KEY) || 'null'); } catch {}
+  setRateCard(rc && rc.plain ? rc : { plain:RATE_CARD_DEFAULT, wrap:WRAP_CARD_DEFAULT });
+}
+function saveRateCard(){ try { localStorage.setItem(RC_KEY, JSON.stringify({ plain:RATE_CARD, wrap:WRAP_CARD })); } catch {} }
+loadRateCard();
 const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const LOGO_D = 'M50,0 L93.4,25 L93.4,36.55 L50,11.55 L16.6,30.82 L16.6,48.05 L60,73.1 L50,78.88 L6.6,53.83 L6.6,25Z M50,100 L6.6,75 L6.6,63.45 L50,88.45 L83.4,69.18 L83.4,51.95 L40,26.9 L50,21.12 L93.4,46.17 L93.4,75Z M32,33.83 L78,60.4 L68,66.17 L22,39.6Z';
@@ -826,7 +853,7 @@ const markSVG = (cls, fill) => `<svg class="${cls||''}" viewBox="0 0 100 100" ar
 let db = { invoices:[], currentId:null, counter:START_NUMBER, askedBackup:false, tint:'gray', updatedAt:0 };
 let cur = null, query = '', saveTimer = null, storageOK = true;
 
-const blankItem = kind => ({ id:uid(), kind:kind || 'straw', name: kind === 'other' ? '' : 'Paper Straw', mm:'', inch:'', colour:'Mix', colourOther:'', pktStraws:'50', boxPkt:'100', wrap:false, boxes:'', taxed:kind !== 'other', note:'', qty:'', price:'' });
+const blankItem = kind => ({ id:uid(), kind:kind || 'straw', name: kind === 'other' ? '' : 'Paper Straw', mm:'', inch:'', colour:'Mix', colourOther:'', pktStraws:'50', boxPkt:'100', wrap:false, hsn: kind === 'other' ? '' : HSN_DEFAULT, boxes:'', taxed:kind !== 'other', note:'', qty:'', price:'' });
 const nextNumber = () => PREFIX + (db.counter || START_NUMBER);
 /* the counter only moves when a number is really used (first edit, duplicate, or a number typed by hand) */
 function commitNumber(inv){
@@ -893,6 +920,8 @@ function itemLines(it){
     const ps = shown(it.pktStraws), bp = shown(it.boxPkt);
     if (ps) L.push(`1 packet = ${ps} Straws`);
     if (bp) L.push(`1 box = ${bp} pkt`);
+    const hsn = String(it.hsn ?? (/\bpla\b/i.test(it.name || '') ? '' : HSN_DEFAULT)).trim();
+    if (hsn) L.push(`HSN\u00a0:\u00a0${hsn}`);
   }
   String(it.note || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean).forEach(s => L.push(s));
   return L;
@@ -1368,6 +1397,7 @@ const qfSnap = () => JSON.parse(JSON.stringify(qfFields.reduce((o, k) => (o[k] =
 function qfBuildItem(pi, warn, n){
   const it = blankItem('straw');
   it.wrap = !!pi.wrap;
+  if (/pla/i.test(pi.name || '')) it.hsn = '';
   if (it.wrap) it.pktStraws = String(WRAP_STRAWS);
   it.name = pi.name; it.mm = pi.mm; it.inch = pi.inch; it.colour = pi.colour; it.colourOther = pi.colourOther;
   const rc = rateFor(it);
@@ -1409,7 +1439,7 @@ function qfFill(){
     Object.assign(cur, { gst:true, taxName:'GST', taxRate:'18', roundOff:false, advance:'70', dispatch:'30', dispatchTouched:false, exMode:'standard', exText:'', delivery:'5-7', deliveryText:'' });
     lines.push('Standard settings: 18% GST on, round off off, 70% / 30% payment, freight line, 5-7 working days');
   }
-  if (p.customer){ cur.customer = p.customer; lines.push(`Customer: <b>${esc(p.customer)}</b>`); }
+  if (p.customer){ cur.customer = p.customer; lines.push(`Customer: <b>${esc(p.customer)}</b>`); if (p.address === null && fillKnownAddress()) lines.push('Address filled from the last invoice'); }
   if (p.address){ cur.address = p.address; lines.push(`Address: ${esc(p.address)}`); }
   if (p.number){ cur.number = p.number; lines.push(`Invoice number: <b>${esc(p.number)}</b>`); }
   if (p.date){ cur.date = p.date; lines.push(`Date: ${esc(fmtDate(p.date))}`); }
@@ -1524,6 +1554,97 @@ function fitDoc1(doc){
 
 
 
+
+/* ───────────── remembered customers (from saved invoices) ───────────── */
+function knownCustomers(){
+  const m = new Map();
+  [...db.invoices].sort((a, b) => (b.updated || 0) - (a.updated || 0)).forEach(inv => {
+    const name = String(inv.customer || '').trim(); if (!name || inv === cur) return;
+    const k = name.toLowerCase(); if (!m.has(k)) m.set(k, { name, address: String(inv.address || '').trim() });
+  });
+  return [...m.values()];
+}
+function fillKnownAddress(){
+  if (!cur || String(cur.address || '').trim()) return false;
+  const k = String(cur.customer || '').trim().toLowerCase(); if (!k) return false;
+  const hit = knownCustomers().find(c => c.name.toLowerCase() === k && c.address);
+  if (!hit) return false;
+  cur.address = hit.address; const a = $('#f-address'); if (a) a.value = hit.address;
+  return true;
+}
+
+/* ───────────── rate card editor ───────────── */
+function rateCardSheet(){
+  const rows = (card, kind) => Object.entries(card).sort((a, b) => { const [m1, i1] = a[0].split('x').map(Number), [m2, i2] = b[0].split('x').map(Number); return m1 - m2 || i1 - i2; })
+    .map(([k, v]) => rcRow(kind, ...k.split('x'), v.price, v.box)).join('');
+  openSheet(`<h2>Rate card</h2><p>Prices fill in automatically when you pick a size. Saved on this device. Invoices you already made keep their prices.</p>
+  <div class="rc-grid" id="rcGrid">
+    <div class="ttl">Paper straws <small>· 1 packet = 50 straws</small></div>
+    <span class="hd">mm</span><span class="hd">inch</span><span class="hd">₹ / packet</span><span class="hd">packets / box</span><span></span>
+    ${rows(RATE_CARD, 'plain')}<button class="link addrow" data-rc-add="plain">+ Add size</button>
+    <div class="ttl">Individually wrapped <small>· 1 packet = ${WRAP_STRAWS} straws</small></div>
+    <span class="hd">mm</span><span class="hd">inch</span><span class="hd">₹ / packet</span><span class="hd">packets / box</span><span></span>
+    ${rows(WRAP_CARD, 'wrap')}<button class="link addrow" data-rc-add="wrap">+ Add size</button>
+  </div>
+  <div class="actions"><button class="btn" data-sheet="reset" style="margin-right:auto">Reset to original</button><button class="btn" data-sheet="cancel">Cancel</button><button class="btn primary" data-sheet="save">Save</button></div>`);
+  const sh = $('#sheet'); sh.classList.add('wide'); sh.querySelector('[data-sheet=cancel]').focus();
+  sh.onclick = e => {
+    const add = e.target.closest('[data-rc-add]'), del = e.target.closest('[data-rc-del]');
+    if (add){ add.insertAdjacentHTML('beforebegin', rcRow(add.dataset.rcAdd, '', '8', '', '')); add.previousElementSibling.previousElementSibling.previousElementSibling.previousElementSibling.previousElementSibling.focus(); }
+    if (del){ let n = del; const kill = [del]; for (let j = 0; j < 4; j++){ n = n.previousElementSibling; kill.push(n); } kill.forEach(x => x.remove()); }
+  };
+  sh.querySelector('[data-sheet=cancel]').onclick = () => { sh.classList.remove('wide'); sh.onclick = null; closeSheet(); };
+  sh.querySelector('[data-sheet=reset]').onclick = () => confirmSheet('Reset the rate card?', 'All sizes and prices go back to the original list.', 'Reset', () => {
+    try { localStorage.removeItem(RC_KEY); } catch {}
+    loadRateCard(); cur?.items.forEach((_, i) => updateRateHint(i)); toast('Rate card reset');
+  });
+  sh.querySelector('[data-sheet=save]').onclick = () => {
+    const out = { plain:{}, wrap:{} }, bad = [];
+    sh.querySelectorAll('[data-rc]').forEach(el => {
+      const [kind, f] = el.dataset.rc.split('.'), row = +el.dataset.row;
+      (out[kind]._rows ??= {})[row] ??= {}; out[kind]._rows[row][f] = el.value.trim();
+    });
+    for (const kind of ['plain', 'wrap']) for (const r of Object.values(out[kind]._rows || {})){
+      if (!r.mm && !r.inch && !r.price && !r.box) continue;
+      const mm = num(r.mm), inch = num(r.inch), price = num(r.price), box = num(r.box);
+      if (!(mm > 0 && inch > 0 && box > 0) || r.price === '') { bad.push(`${r.mm || '?'} × ${r.inch || '?'}`); continue; }
+      out[kind][`${+mm}x${+inch}`] = { price, box };
+    }
+    if (bad.length){ toast(`Fill in mm, inch, price and packets for: ${bad.join(', ')}`, 4500); return; }
+    delete out.plain._rows; delete out.wrap._rows;
+    setRateCard(out); saveRateCard();
+    sh.classList.remove('wide'); sh.onclick = null; closeSheet();
+    cur?.items.forEach((_, i) => updateRateHint(i));
+    toast('Rate card saved. New items use these prices.');
+  };
+}
+let rcSeq = 0;
+function rcRow(kind, mm, inch, price, box){
+  const r = rcSeq++, inp = (f, v, l) => `<input data-rc="${kind}.${f}" data-row="${r}" inputmode="decimal" value="${esc(v)}" aria-label="${l}">`;
+  return `${inp('mm', mm, 'mm')}${inp('inch', inch, 'inches')}${inp('price', price, 'Price per packet')}${inp('box', box, 'Packets per box')}<button class="icon danger" data-rc-del title="Remove size" aria-label="Remove size">${typeof ic === 'function' ? ic('trash', 14) : '×'}</button>`;
+}
+
+/* ───────────── check before export ───────────── */
+function exportIssues(inv){
+  const out = [];
+  if (!String(inv.customer || '').trim()) out.push('No customer name.');
+  inv.items.forEach((it, i) => {
+    const n = `Item ${i + 1}${inv.items.length > 1 ? '' : ''}`, nm = (it.name || '').trim() || (it.kind === 'other' ? 'Other item' : 'Paper Straw');
+    if (it.kind === 'other'){ if (!(num(it.price) > 0)) out.push(`${n} (${nm}): no amount.`); return; }
+    if (!shown(it.mm) || !shown(it.inch)) out.push(`${n} (${nm}): size missing.`);
+    if (!(num(it.qty) > 0)) out.push(`${n} (${nm}): quantity is 0.`);
+    if (!(num(it.price) > 0)) out.push(`${n} (${nm}): no price.`);
+  });
+  return out;
+}
+function checkThen(kind, go){
+  const issues = cur ? exportIssues(cur) : [];
+  if (!issues.length) return go();
+  openSheet(`<h2>Check before saving</h2><ul class="chk">${issues.map(x => `<li>${esc(x)}</li>`).join('')}</ul><div class="actions"><button class="btn" data-sheet="cancel">Go back</button><button class="btn primary" data-sheet="ok">Save anyway</button></div>`);
+  $('#sheet').querySelector('[data-sheet=cancel]').onclick = closeSheet;
+  $('#sheet').querySelector('[data-sheet=ok]').onclick = () => { closeSheet(); go(); };
+  $('#sheet').querySelector('[data-sheet=cancel]').focus();
+}
 /* ───────────── editor ───────────── */
 function itemCard(it, i, n){
   const straw = it.kind !== 'other', otherCol = it.colour === 'Other';
@@ -1536,6 +1657,7 @@ function itemCard(it, i, n){
     <div class="row"><span class="lbl">Size</span><span class="inline"><input class="sm" data-i="${i}" data-f="mm" inputmode="decimal" placeholder="–" value="${esc(it.mm)}" aria-label="Millimetres" autocomplete="off"><em>mm</em><em>×</em><input class="sm" data-i="${i}" data-f="inch" inputmode="decimal" placeholder="–" value="${esc(it.inch)}" aria-label="Inches" autocomplete="off"><em>inches</em></span></div>
     <div class="hint ok" id="rate-${i}" hidden></div>
     <div class="row"><span class="lbl">Colour</span><span class="inline"><input class="txt" data-i="${i}" data-f="colourOther" placeholder="Colour name" value="${esc(it.colourOther)}" aria-label="Colour name" ${otherCol ? '' : 'hidden'} autocomplete="off"><select data-i="${i}" data-f="colour" aria-label="Colour">${COLOURS.map(c => `<option${c === it.colour ? ' selected' : ''}>${c}</option>`).join('')}</select></span></div>
+    <div class="row"><label for="h${i}">HSN code</label><input id="h${i}" data-i="${i}" data-f="hsn" inputmode="numeric" placeholder="None" value="${esc(it.hsn ?? HSN_DEFAULT)}" autocomplete="off"></div>
     <div class="row"><span class="lbl">Packet</span><span class="inline"><em>1 packet =</em><input class="sm" data-i="${i}" data-f="pktStraws" inputmode="numeric" placeholder="–" value="${esc(it.pktStraws)}" aria-label="Straws per packet" autocomplete="off"><em>straws</em></span></div>
     <div class="row"><span class="lbl">Box</span><span class="inline"><em>1 box =</em><input class="sm" data-i="${i}" data-f="boxPkt" inputmode="numeric" placeholder="–" value="${esc(it.boxPkt)}" aria-label="Packets per box" autocomplete="off"><em>packets</em></span></div>
     <div class="row"><span class="lbl">Boxes</span><span class="inline"><em id="bxn-${i}"></em><input class="sm" data-i="${i}" data-f="boxes" inputmode="decimal" placeholder="–" value="${esc(it.boxes)}" aria-label="Number of boxes ordered" autocomplete="off"><em>boxes</em></span></div>
@@ -1574,10 +1696,10 @@ function renderForm(){
     <div class="row"><label for="f-date">Date</label><span class="inline"><input id="f-date" type="date" data-f="date" value="${esc(v.date)}" style="flex:none;width:150px"><button class="link" data-act="today">Today</button></span></div>
   </div></section>
   <section class="group"><h3>Bill to</h3><div class="card">
-    <div class="row full"><input id="f-customer" data-f="customer" value="${esc(v.customer)}" placeholder="Customer name" autocomplete="off"></div>
+    <div class="row full"><input id="f-customer" data-f="customer" value="${esc(v.customer)}" placeholder="Customer name" autocomplete="off" list="custList"><datalist id="custList">${knownCustomers().map(c => `<option value="${esc(c.name)}">`).join('')}</datalist></div>
     <div class="row full ta"><textarea id="f-address" data-f="address" rows="3" placeholder="Address or other details (optional)">${esc(v.address)}</textarea></div>
   </div></section>
-  <section class="group"><h3>Items</h3><div id="items"></div>
+  <section class="group"><h3>Items<button class="link h3-act" data-act="ratecard">Rate card</button></h3><div id="items"></div>
     <div class="adds"><button class="add" data-act="add-item" data-kind="straw">${ic('plus',15)}Paper straw</button><button class="add" data-act="add-item" data-kind="other">${ic('plus',15)}Other item</button></div></section>
   <section class="group"><h3>Total</h3><div class="card">
     <div class="row"><label for="f-gst" style="width:auto">Add tax</label><span class="switch"><input id="f-gst" type="checkbox" data-f="gst" ${v.gst ? 'checked' : ''}><i></i></span></div>
@@ -1648,6 +1770,7 @@ function onField(e){
     if (f === 'kind'){
       if (val === 'other' && it.name === 'Paper Straw') it.name = '';
       if (val === 'straw' && !String(it.name).trim()) it.name = 'Paper Straw';
+      it.hsn = val === 'other' ? '' : (it.hsn || HSN_DEFAULT);
       renderItems(); touchEdit(); return;
     }
     if (f === 'colour'){ const o = t.closest('.row').querySelector('[data-f=colourOther]'); o.hidden = val !== 'Other'; if (val === 'Other') o.focus(); }
@@ -1669,6 +1792,7 @@ function onField(e){
       $('#f-dis').value = cur.dispatch;
     }
     if (f === 'dispatch') cur.dispatchTouched = true;
+    if (f === 'customer' && fillKnownAddress()) toast('Address filled from the last invoice for ' + cur.customer.trim());
     if (f === 'exMode'){ const o = $('#f-extext'); o.hidden = val !== 'custom'; if (val === 'custom') o.focus(); }
     if (f === 'delivery'){ const o = $('#f-deltext'); o.hidden = val !== 'custom'; if (val === 'custom') o.focus(); }
   }
@@ -1678,6 +1802,7 @@ function onAct(e){
   const b = e.target.closest('[data-act]'); if (!b || !cur) return;
   const a = b.dataset.act;
   if (a === 'tint'){ cur.tint = b.dataset.v; db.tint = b.dataset.v; document.querySelectorAll('.sw').forEach(x => x.classList.toggle('on', x === b)); touchEdit(); }
+  if (a === 'ratecard'){ rateCardSheet(); return; }
   if (a === 'qf-fill'){ qfFill(); return; }
   if (a === 'qf-undo'){ qfUndo(); return; }
   if (a === 'today'){ cur.date = todayISO(); $('#f-date').value = cur.date; touchEdit(); }
@@ -1768,9 +1893,10 @@ async function saveFile(filename, blob, reveal){
   throw new Error('This view can’t save files. Open the app on your Mac to export.');
 }
 let exporting = false;
-async function exportAs(kind){
+async function exportAs(kind, checked){
   if (!cur || exporting) return;
   closeMenu();
+  if (!checked) return checkThen(kind, () => exportAs(kind, true));
   exporting = true; flush();
   const one = /1$/.test(kind); if (one) kind = kind.slice(0, -1);
   try {
@@ -1804,7 +1930,7 @@ let toastTimer;
 function toast(msg, ms){ const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), ms || 2600); }
 function closeMenu(){ $('#exportMenu').hidden = true; $('#btnExport').setAttribute('aria-expanded', 'false'); }
 function toggleMenu(){ const m = $('#exportMenu'); const open = m.hidden; m.hidden = !open; $('#btnExport').setAttribute('aria-expanded', String(open)); }
-function openSheet(html){ $('#sheet').innerHTML = html; $('#modalBg').hidden = false; $('#sheet').querySelector('button,input')?.focus(); }
+function openSheet(html){ $('#sheet').className = 'sheet'; $('#sheet').onclick = null; $('#sheet').innerHTML = html; $('#modalBg').hidden = false; $('#sheet').querySelector('button,input')?.focus(); }
 function closeSheet(){ $('#modalBg').hidden = true; $('#sheet').innerHTML = ''; }
 function confirmSheet(title, body, okLabel, onOk){
   openSheet(`<h2>${esc(title)}</h2><p>${esc(body)}</p><div class="actions"><button class="btn" data-sheet="cancel">Cancel</button><button class="btn danger" data-sheet="ok">${esc(okLabel)}</button></div>`);
