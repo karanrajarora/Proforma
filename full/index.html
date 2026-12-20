@@ -1460,8 +1460,8 @@ function drawIcon(full){
   const g = c.getContext('2d'); g.scale(.5, .5);
   /* flat: charcoal tile, white invoice sheet with a curled corner, blue title bar, rupee coin */
   if (full){ /* home-screen icon: edge-to-edge square, the phone rounds the corners itself */
-    g.fillStyle = '#2a2a2e'; g.fillRect(0, 0, 1024, 1024); g.translate(512, 512); g.scale(1.12, 1.12); g.translate(-512, -512);
-  } else { g.beginPath(); g.roundRect(100, 100, 824, 824, 188); g.fillStyle = '#2a2a2e'; g.fill(); }
+    g.fillStyle = '#1a1a1c'; g.fillRect(0, 0, 1024, 1024); g.translate(512, 512); g.scale(1.12, 1.12); g.translate(-512, -512);
+  } else { g.beginPath(); g.roundRect(100, 100, 824, 824, 188); g.fillStyle = '#1a1a1c'; g.fill(); }
   const sx = 290, sy = 182, sw = 444, sh = 660, f = 132, q = 60;
   g.beginPath(); g.moveTo(sx + q, sy); g.lineTo(sx + sw - f, sy); g.lineTo(sx + sw, sy + f); g.lineTo(sx + sw, sy + sh - q);
   g.quadraticCurveTo(sx + sw, sy + sh, sx + sw - q, sy + sh); g.lineTo(sx + q, sy + sh); g.quadraticCurveTo(sx, sy + sh, sx, sy + sh - q); g.lineTo(sx, sy + q); g.quadraticCurveTo(sx, sy, sx + q, sy); g.closePath();
