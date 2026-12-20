@@ -1287,7 +1287,7 @@ function parseOrder(text){
   }
 
   chunks.forEach(({ a, text }, idx) => {
-    const it = { name:'Paper Straw', mm:'', inch:'', colour:'Mix', colourOther:'', pktStraws:null, boxPkt:null, price:null, per:null, unit:a.unit, n:a.n, taxed:null, note:'', sizeAssumed:false };
+    const it = { name:'Paper Straw', mm:'', inch:'', colour:'Mix', colourOther:'', pktStraws:null, boxPkt:null, price:null, per:null, unit:a.unit, n:a.n, taxed:null, note:'', sizeAssumed:false, lenAssumed:false };
     let s = ' ' + text + ' ';
     s = s.replace(/§(\d+)§/g, (_, i) => { const d = defs[+i]; if (d.kind === 'box') it.boxPkt = String(d.n); else it.pktStraws = String(d.n); return ' '; });
     s = s.replace(/§N(\d+)§/g, (_, i) => { it.note = notes[+i] || ''; return ' '; });
@@ -1303,6 +1303,7 @@ function parseOrder(text){
       const b1 = new RegExp('(\\d+(?:\\.\\d+)?)\\s*' + IN).exec(s); if (b1){ it.inch = b1[1]; s = s.replace(b1[0], ' '); }
     }
     if (!it.mm && !it.inch && out.defaults){ it.mm = QF_DEFAULT_SIZE.mm; it.inch = QF_DEFAULT_SIZE.inch; it.sizeAssumed = true; }
+    if (!it.inch){ it.inch = QF_DEFAULT_SIZE.inch; it.lenAssumed = true; }   /* no length said → standard 8 inch */
     /* colour */
     if (/\b(?:mix|mixed|assorted|multi\s*colou?r)\b/.test(s)) it.colour = 'Mix';
     else if (/\bwhite\b/.test(s)) it.colour = 'White';
@@ -1345,6 +1346,7 @@ function qfBuildItem(pi, warn, n){
     it.price = String(pr);
   } else if (!rc && shown(it.mm) && shown(it.inch)) warn.push(`Item ${n}: ${it.mm} mm × ${it.inch} in isn’t on your rate card, so I left the price empty.`);
   if (!shown(it.mm) || !shown(it.inch)) warn.push(`Item ${n}: I didn’t hear a full size. Say it like “8 by 8”, or say “general” for 8 × 8.`);
+  if (pi.lenAssumed && !pi.sizeAssumed) warn.push(`Item ${n}: no length heard, so I used the standard ${it.inch} inch.`);
   if (pi.sizeAssumed) warn.push(`Item ${n}: no size heard, so I used the general size ${it.mm} mm × ${it.inch} in.`);
   if (pi.unit === 'box'){
     it.boxes = String(pi.n);
