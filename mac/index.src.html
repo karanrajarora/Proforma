@@ -142,7 +142,7 @@ body.desktop .app.noside .toolbar{padding-left:84px}
 .row .val{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--text)}
 .row.strong .val,.row.strong .lbl{font-weight:600;color:var(--text)}
 .hint{padding:8px 14px 10px;font-size:11.5px;color:var(--text-3);border-top:1px solid var(--line)}
-.hint.ok{color:var(--ok)}
+.hint.ok{color:var(--accent)}
 .item-head{display:flex;align-items:center;gap:6px;padding:4px 6px 4px 14px;min-height:46px}
 .item-head input{flex:1;min-width:0;height:34px;border:0;background:transparent;color:var(--text);font:inherit;font-size:15px;font-weight:600;outline:none;padding:0}
 .item-head input::placeholder{color:var(--text-3);font-weight:500}
@@ -156,7 +156,7 @@ body.desktop .app.noside .toolbar{padding-left:84px}
 .switch input{position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%;cursor:pointer;z-index:1}
 .switch i{position:absolute;inset:0;background:var(--bg-3);border-radius:13px;transition:background .18s}
 .switch i::after{content:"";position:absolute;left:2px;top:2px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.4);transition:transform .18s}
-.switch input:checked+i{background:var(--ok)}
+.switch input:checked+i{background:var(--accent)}
 .switch input:checked+i::after{transform:translateX(16px)}
 .switch input:focus-visible+i{outline:2px solid var(--accent);outline-offset:2px}
 .warn{color:#ffb340}
@@ -786,8 +786,8 @@ const LOGO_D = 'M50,0 L93.4,25 L93.4,36.55 L50,11.55 L16.6,30.82 L16.6,48.05 L60
 const DELIVERY = ['1-2','2-3','3-5','5-7','7-10','10-15','15-20'];
 const COLOURS = ['Mix','White','Black','Other','None'];
 const PAGE_H = 1123;
-const TINTS = { gray:'#f1f2f4', blue:'#e2edfc', green:'#e1f3e6', orange:'#fdebd6' };
-const SWATCH = { gray:'#c9cacf', blue:'#8fbaf5', green:'#8fd5a6', orange:'#f3b87c' };
+const TINTS = { gray:'#f1f2f4', white:'#f8f8fa', orange:'#fdebd6' };
+const SWATCH = { gray:'#c9cacf', white:'#f4f4f6', orange:'#f3b87c' };
 
 /* ───────────── helpers ───────────── */
 const $ = (s, r=document) => r.querySelector(s);
@@ -833,7 +833,7 @@ function commitNumber(inv){
 function blankInvoice(){
   const now = Date.now();
   return { id:uid(), number:nextNumber(), date:todayISO(), customer:'', address:'', items:[blankItem('straw')],
-    gst:true, taxName:'GST', taxRate:'18', roundOff:false, tint:(db.tint === 'yellow' ? 'orange' : db.tint) || 'gray',
+    gst:true, taxName:'GST', taxRate:'18', roundOff:false, tint:(TINTS[db.tint] ? db.tint : 'gray'),
     advance:'70', dispatch:'30', dispatchTouched:false, exMode:'standard', exText:'', delivery:'5-7', deliveryText:'',
     created:now, updated:now, _pristine:true };
 }
@@ -950,7 +950,7 @@ function normalizeDB(d){
   if (!d || !Array.isArray(d.invoices)) return null;
   d.invoices = d.invoices.filter(i => i && i.id && Array.isArray(i.items) && !i._pristine);
   d.invoices.forEach(inv => {
-    inv.address ??= ''; inv.tint ||= 'gray'; if (inv.tint === 'yellow') inv.tint = 'orange'; inv.roundOff ??= false; inv.taxName = inv.taxName || 'GST'; inv.taxRate ??= '18';
+    inv.address ??= ''; inv.tint ||= 'gray'; if (!TINTS[inv.tint]) inv.tint = /yellow|orange/.test(inv.tint) ? 'orange' : 'gray'; inv.roundOff ??= false; inv.taxName = inv.taxName || 'GST'; inv.taxRate ??= '18';
     inv.items.forEach(it => { it.kind ||= 'straw'; it.note ??= ''; it.boxes ??= ''; it.taxed ??= true; });
   });
   d.counter = d.counter || START_NUMBER; d.updatedAt = d.updatedAt || 0;
@@ -1212,8 +1212,8 @@ function parseOrder(text){
   const take = (re, fn) => { t = t.replace(re, (...a) => { fn(...a); return ' '; }); };
   const MON = '(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.?';
   const now = new Date(), yr = now.getFullYear();
-  take(/\b(?:highlight|tint|header)\s*(?:colou?r)?\s*(?:is|to|:|as)?\s*(gr[ae]y|blue|green|(?:light\s+|pale\s+)?orange|peach|yellow)\b/, (_, c) => { out.tint = /gr[ae]y/.test(c) ? 'gray' : /orange|peach|yellow/.test(c) ? 'orange' : c; });
-  take(/\b(gr[ae]y|blue|green|(?:light\s+|pale\s+)?orange|peach|yellow)\s*(?:highlight|tint)\b/, (_, c) => { out.tint = /gr[ae]y/.test(c) ? 'gray' : /orange|peach|yellow/.test(c) ? 'orange' : c; });
+  take(/\b(?:highlight|tint|header)\s*(?:colou?r)?\s*(?:is|to|:|as)?\s*(gr[ae]y|white|(?:light\s+|pale\s+)?orange|peach|yellow)\b/, (_, c) => { out.tint = /gr[ae]y/.test(c) ? 'gray' : /orange|peach|yellow/.test(c) ? 'orange' : 'white'; });
+  take(/\b(gr[ae]y|white|(?:light\s+|pale\s+)?orange|peach|yellow)\s*(?:highlight|tint)\b/, (_, c) => { out.tint = /gr[ae]y/.test(c) ? 'gray' : /orange|peach|yellow/.test(c) ? 'orange' : 'white'; });
   take(/\b(?:tax\s*name|call(?:ed)?\s+(?:it|the\s+tax|tax)|name\s+the\s+tax)\s*(?:is|:|as)?\s*([a-z]+)/, (_, n) => { out.taxName = n.length <= 4 ? n.toUpperCase() : qfCap(n); });
   take(/\b(?:invoice\s*(?:number|no\.?|#)|proforma\s*(?:number|no\.?)|number|no\.|#)\s*(?:is|:|=)?\s*(?:se\s*-?\s*)?(\d{3,6})\b/, (_, n) => { out.number = 'SE' + n; });
   take(new RegExp('\\b(?:dated?|on)?\\s*(?:is|:)?\\s*(\\d{1,2})(?:st|nd|rd|th)?[\\s/.-]+' + MON + '(?:[\\s,/.-]+(\\d{4}))?'), (_, d, mo, y) => { out.date = qfISO(+(y || yr), QF_MONTHS.indexOf(mo), +d); });
@@ -1361,8 +1361,7 @@ function qfBuildItem(pi, warn, n){
     if (pi.per === 'box'){ const bp = num(it.boxPkt); if (bp > 0) pr = r2(pr / bp); }
     it.price = String(pr);
   } else if (!rc && shown(it.mm) && shown(it.inch)) warn.push(`Item ${n}: ${it.mm} mm × ${it.inch} in${it.wrap ? ' wrapped' : ''} isn’t on your rate card, so I left the price empty.`);
-  if (!shown(it.mm) || !shown(it.inch)) warn.push(`Item ${n}: I didn’t hear a full size. Say it like “8 by 8”, or say “general” for 8 × 8.`);
-  if (pi.lenAssumed && !pi.sizeAssumed) warn.push(`Item ${n}: no length heard, so I used the standard ${it.inch} inch.`);
+  if (!shown(it.mm)) warn.push(`Item ${n}: I didn’t hear the thickness in mm. Say it like “8 mm”, or say “general” for 8 × 8.`);
   if (pi.sizeAssumed) warn.push(`Item ${n}: no size heard, so I used the general size ${it.mm} mm × ${it.inch} in.`);
   if (pi.unit === 'box'){
     it.boxes = String(pi.n);
@@ -1399,6 +1398,8 @@ function qfFill(){
   if (p.tint){ cur.tint = p.tint; db.tint = p.tint; lines.push(`Highlight colour: ${esc(p.tint)}`); }
   /* items */
   const straw = p.items.map((pi, i) => qfBuildItem(pi, warn, i + 1));
+  { const L = p.items.map((pi, i) => pi.lenAssumed && !pi.sizeAssumed ? i + 1 : 0).filter(Boolean);
+    if (L.length) warn.push(p.items.length === 1 ? 'Length not mentioned, so I used the standard 8 inch.' : `Length not mentioned for item${L.length > 1 ? 's' : ''} ${L.join(', ')}, so I used the standard 8 inch.`); }
   const extras = p.extras.map(x => { const e = blankItem('other'); e.name = x.name; e.price = x.price; e.qty = ''; return e; });
   if (straw.length || extras.length){
     const isBlank = it => !shown(it.mm) && !shown(it.inch) && !shown(it.qty) && !shown(it.price) && !String(it.name || '').replace('Paper Straw', '').trim();
@@ -1512,7 +1513,7 @@ function itemCard(it, i, n){
     <div class="item-head"><input data-i="${i}" data-f="name" value="${esc(it.name)}" placeholder="${straw ? 'Item name' : 'e.g. Packing charges'}" aria-label="Item name" spellcheck="false" autocomplete="off">
       ${n > 1 ? `<button class="icon danger" data-act="del-item" data-i="${i}" title="Remove item" aria-label="Remove item">${ic('trash',16)}</button>` : ''}</div>
     <div class="row"><span class="lbl">Type</span><span class="inline"><select data-i="${i}" data-f="kind" aria-label="Item type"><option value="straw"${straw ? ' selected' : ''}>Paper straw</option><option value="other"${straw ? '' : ' selected'}>Other item</option></select></span></div>
-    ${straw ? `<div class="row"><label for="wr${i}" class="lbl txl" style="width:auto">Individually wrapped</label><span class="switch"><input id="wr${i}" type="checkbox" data-i="${i}" data-f="wrap" ${it.wrap ? 'checked' : ''}><i></i></span></div>` : ''}
+    ${straw ? `<div class="row"><label for="wr${i}" class="lbl" style="width:auto">Individually wrapped</label><span class="switch"><input id="wr${i}" type="checkbox" data-i="${i}" data-f="wrap" ${it.wrap ? 'checked' : ''}><i></i></span></div>` : ''}
     ${straw ? `
     <div class="row"><span class="lbl">Size</span><span class="inline"><input class="sm" data-i="${i}" data-f="mm" inputmode="decimal" placeholder="–" value="${esc(it.mm)}" aria-label="Millimetres" autocomplete="off"><em>mm</em><em>×</em><input class="sm" data-i="${i}" data-f="inch" inputmode="decimal" placeholder="–" value="${esc(it.inch)}" aria-label="Inches" autocomplete="off"><em>inches</em></span></div>
     <div class="hint ok" id="rate-${i}" hidden></div>
@@ -1541,7 +1542,9 @@ function applyBoxes(it, card){
 function updateRateHint(i){
   const el = $('#rate-' + i); if (!el) return;
   const rc = rateFor(cur.items[i]);
-  el.hidden = !rc;
+  const it0 = cur.items[i], noWrapRate = !rc && it0.wrap && shown(it0.mm) && shown(it0.inch);
+  el.hidden = !rc && !noWrapRate; el.classList.toggle('ok', !!rc);
+  if (noWrapRate) el.textContent = `No individually wrapped rate for ${it0.mm} mm × ${it0.inch} in. Type the price and packing yourself.`;
   if (rc) el.textContent = `${cur.items[i].wrap ? 'Individually wrapped rate' : 'Rate card'} applied: ₹${rc.price} per packet, ${rc.box} packets per box. You can still change them.`;
 }
 function renderForm(){
@@ -1565,7 +1568,7 @@ function renderForm(){
     <div class="row sub" id="rowSub"><span class="lbl">Subtotal</span><span class="val" id="t-sub"></span></div>
     <div class="row sub" id="rowGst"><span class="lbl" id="t-taxlbl">GST</span><span class="val" id="t-gst"></span></div>
     <div class="row"><label for="f-round" style="width:auto">Round off to next whole rupee</label><span class="switch"><input id="f-round" type="checkbox" data-f="roundOff" ${v.roundOff ? 'checked' : ''}><i></i></span></div>
-    <div class="row sub" id="rowRound"><span class="lbl">Round off</span><span class="val" id="t-round"></span></div>
+    <div class="row sub" id="rowRound"><span class="lbl">Round-off amount</span><span class="val" id="t-round"></span></div>
     <div class="row sub strong"><span class="lbl">Amount due</span><span class="val" id="t-total"></span></div>
   </div></section>
   <section class="group"><h3>Payment instruction (page 1)</h3><div class="card">
