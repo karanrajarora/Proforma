@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon-v4.png">
-<link rel="icon" type="image/png" href="icon-192-v4.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon-v5.png">
+<link rel="icon" type="image/png" href="icon-192-v5.png">
 <meta name="theme-color" content="#1c1c1e">
 <meta name="robots" content="noindex,nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -20,7 +20,7 @@
   --bg-0:#141416; --bg-1:#1c1c1e; --bg-2:#2a2a2d; --bg-3:#3a3a3e;
   --line:rgba(255,255,255,.08); --line-2:rgba(255,255,255,.14);
   --text:#f5f5f7; --text-2:#a1a1a6; --text-3:#6e6e73;
-  --accent:#ff9500; --accent-2:#ffaa33; --danger:#ff453a; --ok:#30d158;
+  --accent:#d97757; --accent-2:#e58a6b; --danger:#ff453a; --ok:#30d158;
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro","Helvetica Neue",system-ui,sans-serif;
   color-scheme:dark;
 }
@@ -69,10 +69,10 @@ body.desktop .app.noside .toolbar{padding-left:84px}
 .inline{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex:1;min-width:0;color:var(--text-2)}
 .inline em{font-style:normal;color:var(--text-2)}
 .inline input.sm{flex:none;width:58px;height:28px;border-radius:7px;background:var(--bg-3);text-align:center;color:var(--text)}
-.inline input.sm:focus{box-shadow:0 0 0 2px rgba(255,149,0,.6)}
+.inline input.sm:focus{box-shadow:0 0 0 2px rgba(217,119,87,.6)}
 .inline select{flex:none;width:auto;max-width:100%;padding-right:18px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%23a1a1a6' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 2px center;appearance:none;-webkit-appearance:none;cursor:pointer}
 .inline input.txt{flex:1;min-width:60px;max-width:150px;height:28px;border-radius:7px;background:var(--bg-3);padding:0 8px;text-align:left}
-.inline input.txt:focus{box-shadow:0 0 0 2px rgba(255,149,0,.6)}
+.inline input.txt:focus{box-shadow:0 0 0 2px rgba(217,119,87,.6)}
 .row.sub{min-height:40px}
 .row.sub .lbl{color:var(--text-2)}
 .row .val{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--text)}
@@ -84,7 +84,7 @@ body.desktop .app.noside .toolbar{padding-left:84px}
 .item-head input::placeholder{color:var(--text-3);font-weight:500}
 .adds{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
 .add{height:40px;border:1px dashed var(--line-2);border-radius:12px;background:transparent;color:var(--accent);font-weight:500;display:flex;align-items:center;justify-content:center;gap:6px}
-.add:hover{background:rgba(255,149,0,.08)}
+.add:hover{background:rgba(217,119,87,.08)}
 .add svg{width:15px;height:15px}
 .link{border:0;background:none;color:var(--accent);padding:0 0 0 4px;font-weight:500}
 .link:hover{color:var(--accent-2)}
@@ -1068,9 +1068,9 @@ function drawIcon(full){
   g.fillStyle = '#f5f5f7'; g.fill();
   g.beginPath(); g.moveTo(sx + sw - f, sy); g.lineTo(sx + sw - f, sy + f - 34); g.quadraticCurveTo(sx + sw - f, sy + f, sx + sw - f + 34, sy + f); g.lineTo(sx + sw, sy + f); g.closePath(); g.fillStyle = '#d5d6dc'; g.fill();
   const bar = (bx, by, w, h, col) => { g.beginPath(); g.roundRect(sx + bx, sy + by, w, h, h / 2); g.fillStyle = col; g.fill(); };
-  bar(66, 92, 150, 34, '#ff9500');
+  bar(66, 92, 150, 34, '#d97757');
   bar(66, 196, sw - 132, 28, '#c9ccd6'); bar(66, 268, 270, 28, '#c9ccd6');
-  g.beginPath(); g.arc(sx + sw - 128, sy + sh - 152, 106, 0, Math.PI * 2); g.fillStyle = '#ff9500'; g.fill();
+  g.beginPath(); g.arc(sx + sw - 128, sy + sh - 152, 106, 0, Math.PI * 2); g.fillStyle = '#d97757'; g.fill();
   g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.font = '800 150px -apple-system, "SF Pro Rounded", "Helvetica Neue", Arial, sans-serif';
   g.fillText('₹', sx + sw - 128, sy + sh - 148);
