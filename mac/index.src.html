@@ -772,6 +772,9 @@ const BANK = { bank:'ICICI BANK', acct:'100405001829', branch:'SHAKTI NAGAR & IC
 const EX_STD = 'ex Factory Rates - Freight Not Included. To be paid by the customer directly to the transport company / Porter or Self Pickup';
 const PREFIX = 'SE', START_NUMBER = 1111;
 /* Rate card: price is per packet of 50 straws, box is packets per carton. Key is "mm x inches". */
+/* Individually wrapped straws: price is per packet of 100 wrapped straws, box is packets per carton. */
+const WRAP_STRAWS = 100;
+const WRAP_CARD = { '8x8':{ price:50, box:25 }, '10x8':{ price:65, box:20 } };
 const RATE_CARD = {
   '6x8':{ price:11, box:150 }, '8x8':{ price:12, box:100 }, '8x10':{ price:18, box:80 },
   '10x8':{ price:19, box:60 }, '10x10':{ price:24, box:50 }, '12x8':{ price:32, box:40 }
@@ -783,8 +786,8 @@ const LOGO_D = 'M50,0 L93.4,25 L93.4,36.55 L50,11.55 L16.6,30.82 L16.6,48.05 L60
 const DELIVERY = ['1-2','2-3','3-5','5-7','7-10','10-15','15-20'];
 const COLOURS = ['Mix','White','Black','Other','None'];
 const PAGE_H = 1123;
-const TINTS = { gray:'#f1f2f4', blue:'#e2edfc', green:'#e1f3e6', yellow:'#fdf3c9' };
-const SWATCH = { gray:'#c9cacf', blue:'#8fbaf5', green:'#8fd5a6', yellow:'#f2d65f' };
+const TINTS = { gray:'#f1f2f4', blue:'#e2edfc', green:'#e1f3e6', orange:'#fdebd6' };
+const SWATCH = { gray:'#c9cacf', blue:'#8fbaf5', green:'#8fd5a6', orange:'#f3b87c' };
 
 /* ───────────── helpers ───────────── */
 const $ = (s, r=document) => r.querySelector(s);
@@ -820,7 +823,7 @@ const markSVG = (cls, fill) => `<svg class="${cls||''}" viewBox="0 0 100 100" ar
 let db = { invoices:[], currentId:null, counter:START_NUMBER, askedBackup:false, tint:'gray', updatedAt:0 };
 let cur = null, query = '', saveTimer = null, storageOK = true;
 
-const blankItem = kind => ({ id:uid(), kind:kind || 'straw', name: kind === 'other' ? '' : 'Paper Straw', mm:'', inch:'', colour:'Mix', colourOther:'', pktStraws:'50', boxPkt:'100', boxes:'', taxed:kind !== 'other', note:'', qty:'', price:'' });
+const blankItem = kind => ({ id:uid(), kind:kind || 'straw', name: kind === 'other' ? '' : 'Paper Straw', mm:'', inch:'', colour:'Mix', colourOther:'', pktStraws:'50', boxPkt:'100', wrap:false, boxes:'', taxed:kind !== 'other', note:'', qty:'', price:'' });
 const nextNumber = () => PREFIX + (db.counter || START_NUMBER);
 /* the counter only moves when a number is really used (first edit, duplicate, or a number typed by hand) */
 function commitNumber(inv){
@@ -830,13 +833,13 @@ function commitNumber(inv){
 function blankInvoice(){
   const now = Date.now();
   return { id:uid(), number:nextNumber(), date:todayISO(), customer:'', address:'', items:[blankItem('straw')],
-    gst:true, taxName:'GST', taxRate:'18', roundOff:false, tint:db.tint || 'gray',
+    gst:true, taxName:'GST', taxRate:'18', roundOff:false, tint:(db.tint === 'yellow' ? 'orange' : db.tint) || 'gray',
     advance:'70', dispatch:'30', dispatchTouched:false, exMode:'standard', exText:'', delivery:'5-7', deliveryText:'',
     created:now, updated:now, _pristine:true };
 }
 function rateFor(it){
   if (it.kind === 'other' || !shown(it.mm) || !shown(it.inch)) return null;
-  return RATE_CARD[`${+num(it.mm)}x${+num(it.inch)}`] || null;
+  return (it.wrap ? WRAP_CARD : RATE_CARD)[`${+num(it.mm)}x${+num(it.inch)}`] || null;
 }
 function taxRateOf(inv){ const r = num(inv.taxRate); return r > 0 ? r : 0; }
 function lineAmount(it){
@@ -860,6 +863,7 @@ function itemTitle(it){
     const mm = shown(it.mm), inch = shown(it.inch);
     if (mm) t += ` ${mm}MM`;
     if (inch) t += ` ${inch}inches`;
+    if (it.wrap) t += ' Individually Wrapped';
   }
   return t;
 }
@@ -946,7 +950,7 @@ function normalizeDB(d){
   if (!d || !Array.isArray(d.invoices)) return null;
   d.invoices = d.invoices.filter(i => i && i.id && Array.isArray(i.items) && !i._pristine);
   d.invoices.forEach(inv => {
-    inv.address ??= ''; inv.tint ||= 'gray'; inv.roundOff ??= false; inv.taxName = inv.taxName || 'GST'; inv.taxRate ??= '18';
+    inv.address ??= ''; inv.tint ||= 'gray'; if (inv.tint === 'yellow') inv.tint = 'orange'; inv.roundOff ??= false; inv.taxName = inv.taxName || 'GST'; inv.taxRate ??= '18';
     inv.items.forEach(it => { it.kind ||= 'straw'; it.note ??= ''; it.boxes ??= ''; it.taxed ??= true; });
   });
   d.counter = d.counter || START_NUMBER; d.updatedAt = d.updatedAt || 0;
@@ -1135,7 +1139,7 @@ function qfWordsToDigits(t){
 
 function qfCustomer(src, t){
   const bad = /^(the|a|an|me|my|us|this|that|it|each|every|regular|standard|normal|usual|same|all|both|one|two|three|invoice|proforma|order|today|tomorrow|general|default)\b/;
-  const STOP = /[,;\n]|\s(?:with|having|and\s+(?=\d)|and\s+(?:gst|tax|no|without|round|advance|packing|transport|freight|general|default)|invoice|number|no\.|dated?|advance|gst|tax|please|plz|total|at|rate|price|round|packing|freight|delivery|deliver|general|default|highlight|(?:no|without)(?=\s+(?:gst|igst|tax|round|ex|freight|delivery)))\b|\s@|\s\d+(?:\.\d+)?\s*(?:(?:boxes|box|pet+(?:y|i|ies|is)|packets?|pkts?|pks?|cartons?|mm|inch|inches|x|by)\b|%)|\s\d+\s*(?:x|×)\s*\d/;
+  const STOP = /[,;\n]|\s(?:with|having|individual(?:ly)?|single(?:ly)?|wrap(?:ped|ping)?|and\s+(?=\d)|and\s+(?:gst|tax|no|without|round|advance|packing|transport|freight|general|default)|invoice|number|no\.|dated?|advance|gst|tax|please|plz|total|at|rate|price|round|packing|freight|delivery|deliver|general|default|highlight|(?:no|without)(?=\s+(?:gst|igst|tax|round|ex|freight|delivery)))\b|\s@|\s\d+(?:\.\d+)?\s*(?:(?:boxes|box|pet+(?:y|i|ies|is)|packets?|pkts?|pks?|cartons?|mm|inch|inches|x|by)\b|%)|\s\d+\s*(?:x|×)\s*\d/;
   const lists = [
     /\b(?:bill(?:ed)?\s+to|invoice\s+(?:is\s+)?(?:for|to)|proforma\s+(?:invoice\s+)?(?:is\s+)?(?:for|to)|customer(?:\s+name)?(?:\s+is)?|party(?:\s+name)?(?:\s+is)?|client(?:\s+name)?(?:\s+is)?|name\s+is|m\/s|order\s+(?:is\s+)?(?:for|from))\b[\s:,-]*/g,
     /\bfor\b[\s:,-]*/g
@@ -1193,7 +1197,7 @@ function parseOrder(text){
   } else {
     const first = /\d+(?:\.\d+)?\s*(?:boxes|box|pet+(?:y|i|ies|is)|packets?|pkts?|pks?|cartons?|mm|inch|inches|straws?)\b|\b(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|a)(?:[\s-]+(?:one|two|three|four|five|six|seven|eight|nine|ten|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|and))*\s+(?:boxes|box|pet+(?:y|i|ies|is)|packets?|pkts?|pks?|cartons?|mm|inch|inches|straws?)\b|packing|freight|§n\d+§/.exec(t);
     const lead = (first ? src.slice(0, first.index) : '').replace(/[\s:,.;-]+$/g, '').trim();
-    if (lead && !/[\d§]/.test(lead) && /^[a-z]/i.test(lead) && lead.split(/\s+/).length <= 6 && !/\b(invoice|proforma|order|gst|tax|advance|please|make|create|rate|general|default|usual|basic|plain|standard|regular|normal)\b/i.test(lead)){
+    if (lead && !/[\d§]/.test(lead) && /^[a-z]/i.test(lead) && lead.split(/\s+/).length <= 6 && !/\b(invoice|proforma|order|gst|tax|advance|please|make|create|rate|wrapped|wrap|individual|individually|single|general|default|usual|basic|plain|standard|regular|normal)\b/i.test(lead)){
       out.customer = lead === lead.toLowerCase() ? qfCap(lead) : lead;
       t = ' '.repeat(lead.length) + t.slice(lead.length);
     }
@@ -1208,8 +1212,8 @@ function parseOrder(text){
   const take = (re, fn) => { t = t.replace(re, (...a) => { fn(...a); return ' '; }); };
   const MON = '(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.?';
   const now = new Date(), yr = now.getFullYear();
-  take(/\b(?:highlight|tint|header)\s*(?:colou?r)?\s*(?:is|to|:|as)?\s*(gr[ae]y|blue|green|yellow)\b/, (_, c) => { out.tint = c === 'grey' ? 'gray' : c; });
-  take(/\b(gr[ae]y|blue|green|yellow)\s*(?:highlight|tint)\b/, (_, c) => { out.tint = c === 'grey' ? 'gray' : c; });
+  take(/\b(?:highlight|tint|header)\s*(?:colou?r)?\s*(?:is|to|:|as)?\s*(gr[ae]y|blue|green|(?:light\s+|pale\s+)?orange|peach|yellow)\b/, (_, c) => { out.tint = /gr[ae]y/.test(c) ? 'gray' : /orange|peach|yellow/.test(c) ? 'orange' : c; });
+  take(/\b(gr[ae]y|blue|green|(?:light\s+|pale\s+)?orange|peach|yellow)\s*(?:highlight|tint)\b/, (_, c) => { out.tint = /gr[ae]y/.test(c) ? 'gray' : /orange|peach|yellow/.test(c) ? 'orange' : c; });
   take(/\b(?:tax\s*name|call(?:ed)?\s+(?:it|the\s+tax|tax)|name\s+the\s+tax)\s*(?:is|:|as)?\s*([a-z]+)/, (_, n) => { out.taxName = n.length <= 4 ? n.toUpperCase() : qfCap(n); });
   take(/\b(?:invoice\s*(?:number|no\.?|#)|proforma\s*(?:number|no\.?)|number|no\.|#)\s*(?:is|:|=)?\s*(?:se\s*-?\s*)?(\d{3,6})\b/, (_, n) => { out.number = 'SE' + n; });
   take(new RegExp('\\b(?:dated?|on)?\\s*(?:is|:)?\\s*(\\d{1,2})(?:st|nd|rd|th)?[\\s/.-]+' + MON + '(?:[\\s,/.-]+(\\d{4}))?'), (_, d, mo, y) => { out.date = qfISO(+(y || yr), QF_MONTHS.indexOf(mo), +d); });
@@ -1286,8 +1290,14 @@ function parseOrder(text){
     }
   }
 
+  /* individually wrapped: keywords per item, or "all wrapped" / a lead-in before the first quantity applies to every item */
+  const WRAP_NEG = /\b(?:not|non|un|without|no)[\s-]*(?:individual(?:ly)?\s+|single\s+)?wrap(?:ped|ping)?\b/;
+  const WRAP_POS = /\bwrap(?:ped|ping)?\b|\bi\.?w\b/;
+  const WRAP_STRIP = /\b(?:individual(?:ly)?|single(?:ly)?|ind\.?)?\s*[- ]?\s*(?:wrap(?:ped|ping)?|i\.?w)\b\.?/g;
+  const leadWrap = anchors.length && !sizeFirst && WRAP_POS.test(t.slice(0, anchors[0].start)) && !WRAP_NEG.test(t.slice(0, anchors[0].start));
+  const allWrap = !!leadWrap || (/\b(?:all|every|everything|both|these|them)\b[^,;]{0,25}\bwrap(?:ped|ping)?\b/.test(t) && !WRAP_NEG.test(t));
   chunks.forEach(({ a, text }, idx) => {
-    const it = { name:'Paper Straw', mm:'', inch:'', colour:'Mix', colourOther:'', pktStraws:null, boxPkt:null, price:null, per:null, unit:a.unit, n:a.n, taxed:null, note:'', sizeAssumed:false, lenAssumed:false };
+    const it = { name:'Paper Straw', mm:'', inch:'', colour:'Mix', colourOther:'', pktStraws:null, boxPkt:null, price:null, per:null, unit:a.unit, n:a.n, taxed:null, note:'', sizeAssumed:false, lenAssumed:false, wrap:false };
     let s = ' ' + text + ' ';
     s = s.replace(/§(\d+)§/g, (_, i) => { const d = defs[+i]; if (d.kind === 'box') it.boxPkt = String(d.n); else it.pktStraws = String(d.n); return ' '; });
     s = s.replace(/§N(\d+)§/g, (_, i) => { it.note = notes[+i] || ''; return ' '; });
@@ -1310,6 +1320,10 @@ function parseOrder(text){
     else if (/\bblack\b/.test(s)) it.colour = 'Black';
     else { const w = QF_COLOURS.find(cc => new RegExp('\\b' + cc + '\\b').test(s)); if (w){ it.colour = 'Other'; it.colourOther = qfCap(w); } }
     if (/\bpla\b/.test(s)) it.name = 'PLA Straw';
+    if (allWrap) it.wrap = true;
+    if (WRAP_NEG.test(s)){ it.wrap = false; s = s.replace(WRAP_NEG, ' '); }
+    else if (WRAP_POS.test(s)){ it.wrap = true; }
+    s = s.replace(WRAP_STRIP, ' ');
     /* price */
     const PER_BOX = '(?:\\s*(?:per|a|each|/)\\s*(?:box|carton|pet+(?:y|i|ies|is)))';
     let pm;
@@ -1335,16 +1349,18 @@ const qfFields = ['items','customer','address','number','date','tint','gst','tax
 const qfSnap = () => JSON.parse(JSON.stringify(qfFields.reduce((o, k) => (o[k] = cur[k], o), {})));
 function qfBuildItem(pi, warn, n){
   const it = blankItem('straw');
+  it.wrap = !!pi.wrap;
+  if (it.wrap) it.pktStraws = String(WRAP_STRAWS);
   it.name = pi.name; it.mm = pi.mm; it.inch = pi.inch; it.colour = pi.colour; it.colourOther = pi.colourOther;
   const rc = rateFor(it);
-  if (rc){ it.pktStraws = '50'; it.boxPkt = String(rc.box); it.price = String(rc.price); }
+  if (rc){ it.pktStraws = String(it.wrap ? WRAP_STRAWS : 50); it.boxPkt = String(rc.box); it.price = String(rc.price); }
   if (pi.pktStraws) it.pktStraws = pi.pktStraws;
   if (pi.boxPkt) it.boxPkt = pi.boxPkt;
   if (pi.price){
     let pr = num(pi.price);
     if (pi.per === 'box'){ const bp = num(it.boxPkt); if (bp > 0) pr = r2(pr / bp); }
     it.price = String(pr);
-  } else if (!rc && shown(it.mm) && shown(it.inch)) warn.push(`Item ${n}: ${it.mm} mm × ${it.inch} in isn’t on your rate card, so I left the price empty.`);
+  } else if (!rc && shown(it.mm) && shown(it.inch)) warn.push(`Item ${n}: ${it.mm} mm × ${it.inch} in${it.wrap ? ' wrapped' : ''} isn’t on your rate card, so I left the price empty.`);
   if (!shown(it.mm) || !shown(it.inch)) warn.push(`Item ${n}: I didn’t hear a full size. Say it like “8 by 8”, or say “general” for 8 × 8.`);
   if (pi.lenAssumed && !pi.sizeAssumed) warn.push(`Item ${n}: no length heard, so I used the standard ${it.inch} inch.`);
   if (pi.sizeAssumed) warn.push(`Item ${n}: no size heard, so I used the general size ${it.mm} mm × ${it.inch} in.`);
@@ -1352,7 +1368,7 @@ function qfBuildItem(pi, warn, n){
     it.boxes = String(pi.n);
     if (!rc && !pi.boxPkt) warn.push(`Item ${n}: I assumed ${it.boxPkt} packets per box. Change it if that’s different.`);
     applyBoxes(it, null);
-  } else if (pi.unit === 'straw') it.qty = String(Math.round(pi.n / (num(it.pktStraws) || 50)));
+  } else if (pi.unit === 'straw') it.qty = String(Math.round(pi.n / (num(it.pktStraws) || (it.wrap ? WRAP_STRAWS : 50))));
   else it.qty = String(pi.n);
   if (pi.taxed !== null) it.taxed = pi.taxed;
   it.note = pi.note || '';
@@ -1364,7 +1380,7 @@ function qfDescribe(it){
   const col = it.colour === 'Other' ? (it.colourOther || 'Other colour') : it.colour;
   const q = shown(it.boxes) ? `${it.boxes} box${num(it.boxes) === 1 ? '' : 'es'} = ${it.qty} packets` : `${it.qty || 0} packets`;
   const p = shown(it.price) ? `₹${fmtRate(num(it.price))}` : 'no price';
-  return `<b>${esc(it.name || 'Item')}</b> · ${esc(size)} · ${esc(col)} · ${q} × ${p} = <b>${inr(lineAmount(it))}</b>${it.taxed === false && it.kind !== 'other' ? ' · no tax' : ''}${it.note ? ' · note added' : ''}`;
+  return `<b>${esc(it.name || 'Item')}${it.wrap ? ' (individually wrapped)' : ''}</b> · ${esc(size)} · ${esc(col)} · ${q} × ${p} = <b>${inr(lineAmount(it))}</b>${it.taxed === false && it.kind !== 'other' ? ' · no tax' : ''}${it.note ? ' · note added' : ''}`;
 }
 function qfFill(){
   if (!cur) return;
@@ -1496,6 +1512,7 @@ function itemCard(it, i, n){
     <div class="item-head"><input data-i="${i}" data-f="name" value="${esc(it.name)}" placeholder="${straw ? 'Item name' : 'e.g. Packing charges'}" aria-label="Item name" spellcheck="false" autocomplete="off">
       ${n > 1 ? `<button class="icon danger" data-act="del-item" data-i="${i}" title="Remove item" aria-label="Remove item">${ic('trash',16)}</button>` : ''}</div>
     <div class="row"><span class="lbl">Type</span><span class="inline"><select data-i="${i}" data-f="kind" aria-label="Item type"><option value="straw"${straw ? ' selected' : ''}>Paper straw</option><option value="other"${straw ? '' : ' selected'}>Other item</option></select></span></div>
+    ${straw ? `<div class="row"><label for="wr${i}" class="lbl txl" style="width:auto">Individually wrapped</label><span class="switch"><input id="wr${i}" type="checkbox" data-i="${i}" data-f="wrap" ${it.wrap ? 'checked' : ''}><i></i></span></div>` : ''}
     ${straw ? `
     <div class="row"><span class="lbl">Size</span><span class="inline"><input class="sm" data-i="${i}" data-f="mm" inputmode="decimal" placeholder="–" value="${esc(it.mm)}" aria-label="Millimetres" autocomplete="off"><em>mm</em><em>×</em><input class="sm" data-i="${i}" data-f="inch" inputmode="decimal" placeholder="–" value="${esc(it.inch)}" aria-label="Inches" autocomplete="off"><em>inches</em></span></div>
     <div class="hint ok" id="rate-${i}" hidden></div>
@@ -1525,7 +1542,7 @@ function updateRateHint(i){
   const el = $('#rate-' + i); if (!el) return;
   const rc = rateFor(cur.items[i]);
   el.hidden = !rc;
-  if (rc) el.textContent = `Rate card applied: ₹${rc.price} per packet, ${rc.box} packets per box. You can still change them.`;
+  if (rc) el.textContent = `${cur.items[i].wrap ? 'Individually wrapped rate' : 'Rate card'} applied: ₹${rc.price} per packet, ${rc.box} packets per box. You can still change them.`;
 }
 function renderForm(){
   const v = cur;
@@ -1602,6 +1619,11 @@ function onField(e){
     const card = t.closest('.item');
     if (f === 'boxes' || f === 'boxPkt') applyBoxes(it, card);
     if (f === 'qty' && it.boxes){ it.boxes = ''; const bx = card.querySelector('[data-f=boxes]'); if (bx) bx.value = ''; }
+    if (f === 'wrap'){
+      it.pktStraws = String(it.wrap ? WRAP_STRAWS : 50);
+      const rc = rateFor(it); if (rc){ it.boxPkt = String(rc.box); it.price = String(rc.price); }
+      applyBoxes(it, null); renderItems(); touchEdit(); return;
+    }
     if (f === 'kind'){
       if (val === 'other' && it.name === 'Paper Straw') it.name = '';
       if (val === 'straw' && !String(it.name).trim()) it.name = 'Paper Straw';
@@ -1611,7 +1633,7 @@ function onField(e){
     if (f === 'mm' || f === 'inch'){
       const rc = rateFor(it);
       if (rc){
-        it.pktStraws = '50'; it.boxPkt = String(rc.box); it.price = String(rc.price);
+        it.pktStraws = String(it.wrap ? WRAP_STRAWS : 50); it.boxPkt = String(rc.box); it.price = String(rc.price);
         card.querySelector('[data-f=pktStraws]').value = it.pktStraws;
         card.querySelector('[data-f=boxPkt]').value = it.boxPkt;
         card.querySelector('[data-f=price]').value = it.price;
