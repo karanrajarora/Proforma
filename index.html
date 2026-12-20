@@ -104,6 +104,7 @@ body.desktop .app.noside .toolbar{padding-left:84px}
 .rc-grid input{width:100%;min-width:0;height:28px;border-radius:7px;background:var(--bg-3);text-align:center;color:var(--text);border:0;font:inherit;font-size:13px}
 .rc-grid .icon{width:28px;height:28px;background:transparent;color:var(--text-3)}
 .rc-grid .icon:hover{color:var(--danger)}
+.sheet .list-rows .icon{width:32px;height:32px;background:transparent;color:var(--text-3)}
 .rc-grid .addrow{grid-column:1/-1;justify-self:start}
 .sheet .chk{margin:0 0 14px;padding:0 0 0 18px;color:var(--text-2);font-size:13px;line-height:1.6}
 .sheet.wide{width:min(520px,calc(100vw - 24px));max-height:calc(100vh - 40px);overflow:auto}
@@ -1197,7 +1198,7 @@ function qfFill(){
     Object.assign(cur, { gst:true, taxName:'GST', taxRate:'18', roundOff:false, advance:'70', dispatch:'30', dispatchTouched:false, exMode:'standard', exText:'', delivery:'5-7', deliveryText:'' });
     lines.push('Standard settings: 18% GST on, round off off, 70% / 30% payment, freight line, 5-7 working days');
   }
-  if (p.customer){ cur.customer = p.customer; lines.push(`Customer: <b>${esc(p.customer)}</b>`); }
+  if (p.customer){ cur.customer = p.customer; lines.push(`Customer: <b>${esc(p.customer)}</b>`); if (p.address === null && fillKnownAddress()) lines.push('Address filled from saved customers'); }
   if (p.address){ cur.address = p.address; lines.push(`Address: ${esc(p.address)}`); }
   if (p.number){ cur.number = p.number; lines.push(`Invoice number: <b>${esc(p.number)}</b>`); }
   if (p.date){ cur.date = p.date; lines.push(`Date: ${esc(fmtDate(p.date))}`); }
@@ -1261,6 +1262,36 @@ function qfHTML(){
 }
 
 
+
+/* ───────────── saved customers: a name + address list kept on this device only ───────────── */
+const CUST_KEY = 'state-express-customers-v1';
+function knownCustomers(){ try { const l = JSON.parse(localStorage.getItem(CUST_KEY) || '[]'); return Array.isArray(l) ? l : []; } catch { return []; } }
+function storeCustomers(l){ try { localStorage.setItem(CUST_KEY, JSON.stringify(l)); navigator.storage?.persist?.(); } catch {} }
+function rememberCustomer(){
+  const name = String(cur?.customer || '').trim(); if (!name) return;
+  const address = String(cur.address || '').trim(), k = name.toLowerCase();
+  const l = knownCustomers().filter(c => c.name.toLowerCase() !== k);
+  const old = knownCustomers().find(c => c.name.toLowerCase() === k);
+  l.unshift({ name, address: address || old?.address || '' });
+  storeCustomers(l.slice(0, 500));
+}
+function fillKnownAddress(){
+  if (!cur || String(cur.address || '').trim()) return false;
+  const k = String(cur.customer || '').trim().toLowerCase(); if (!k) return false;
+  const hit = knownCustomers().find(c => c.name.toLowerCase() === k && c.address);
+  if (!hit) return false;
+  cur.address = hit.address; const a = $('#f-address'); if (a) a.value = hit.address;
+  return true;
+}
+function customersSheet(){
+  const l = knownCustomers();
+  openSheet(`<h2>Saved customers</h2><p>Saved on this phone when you make a PDF or PNG. Start typing a name in Bill to and pick it from the list.</p>
+  <div class="list-rows card">${l.length ? l.map((c, i) => `<div class="row"><div><b>${esc(c.name)}</b>${c.address ? `<small>${esc(c.address)}</small>` : ''}</div><button class="icon danger" data-cdel="${i}" title="Remove" aria-label="Remove ${esc(c.name)}">${ic('trash', 15)}</button></div>`).join('') : '<div class="row"><div><small>None yet.</small></div></div>'}</div>
+  <div class="actions"><button class="btn" data-sheet="cancel">Done</button></div>`);
+  const sh = $('#sheet');
+  sh.querySelector('[data-sheet=cancel]').onclick = () => { closeSheet(); renderForm(); };
+  sh.onclick = e => { const d = e.target.closest('[data-cdel]'); if (!d) return; const l2 = knownCustomers(); l2.splice(+d.dataset.cdel, 1); storeCustomers(l2); customersSheet(); };
+}
 
 /* ───────────── rate card editor ───────────── */
 function rateCardSheet(){
@@ -1384,8 +1415,8 @@ function renderForm(){
     <div class="row"><span class="lbl">Highlight</span><span class="inline sw-row">${Object.keys(TINTS).map(k => `<button class="sw${(v.tint || 'gray') === k ? ' on' : ''}" data-act="tint" data-v="${k}" style="background:${SWATCH[k]}" title="${k[0].toUpperCase() + k.slice(1)}" aria-label="${k} highlight colour"></button>`).join('')}</span></div>
     <div class="row"><label for="f-date">Date</label><span class="inline"><input id="f-date" type="date" data-f="date" value="${esc(v.date)}" style="flex:none;width:150px"><button class="link" data-act="today">Today</button></span></div>
   </div></section>
-  <section class="group"><h3>Bill to</h3><div class="card">
-    <div class="row full"><input id="f-customer" data-f="customer" value="${esc(v.customer)}" placeholder="Customer name" autocomplete="off"></div>
+  <section class="group"><h3>Bill to<button class="link h3-act" data-act="customers">Saved customers</button></h3><div class="card">
+    <div class="row full"><input id="f-customer" data-f="customer" value="${esc(v.customer)}" placeholder="Customer name" autocomplete="off" list="custList"><datalist id="custList">${knownCustomers().map(c => `<option value="${esc(c.name)}">`).join('')}</datalist></div>
     <div class="row full ta"><textarea id="f-address" data-f="address" rows="3" placeholder="Address or other details (optional)">${esc(v.address)}</textarea></div>
   </div></section>
   <section class="group"><h3>Items<button class="link h3-act" data-act="ratecard">Rate card</button></h3><div id="items"></div>
@@ -1480,6 +1511,7 @@ function onField(e){
       $('#f-dis').value = cur.dispatch;
     }
     if (f === 'dispatch') cur.dispatchTouched = true;
+    if (f === 'customer' && fillKnownAddress()) toast('Address filled for ' + cur.customer.trim());
     if (f === 'exMode'){ const o = $('#f-extext'); o.hidden = val !== 'custom'; if (val === 'custom') o.focus(); }
     if (f === 'delivery'){ const o = $('#f-deltext'); o.hidden = val !== 'custom'; if (val === 'custom') o.focus(); }
   }
@@ -1490,6 +1522,7 @@ function onAct(e){
   const a = b.dataset.act;
   if (a === 'tint'){ cur.tint = b.dataset.v; db.tint = b.dataset.v; document.querySelectorAll('.sw').forEach(x => x.classList.toggle('on', x === b)); touchEdit(); }
   if (a === 'ratecard'){ rateCardSheet(); return; }
+  if (a === 'customers'){ customersSheet(); return; }
   if (a === 'qf-fill'){ qfFill(); return; }
   if (a === 'qf-undo'){ qfUndo(); return; }
   if (a === 'today'){ cur.date = todayISO(); $('#f-date').value = cur.date; touchEdit(); }
@@ -1570,6 +1603,7 @@ let exporting = false;
 async function exportAs(kind, checked){
   if (exporting) return;
   if (!checked) return checkThen(kind, () => exportAs(kind, true));
+  rememberCustomer();
   exporting = true;
   const btns = document.querySelectorAll('[data-exp]'); btns.forEach(b => b.disabled = true);
   try {
