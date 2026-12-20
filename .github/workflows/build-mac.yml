@@ -2,7 +2,7 @@ name: Build Mac app
 on:
   workflow_dispatch:
   push:
-    paths: ['mac/**', 'full/index.html', '.github/workflows/build-mac.yml']
+    paths: ['mac/**', '.github/workflows/build-mac.yml']
 permissions:
   contents: write
 jobs:
@@ -15,7 +15,7 @@ jobs:
       - name: Bundle the offline app
         run: |
           mkdir -p mac/app
-          cp full/index.html mac/app/index.html
+          cp mac/index.src.html mac/app/index.html
       - name: Build universal .app (Apple Silicon + Intel)
         working-directory: mac
         run: |
