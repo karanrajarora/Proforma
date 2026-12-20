@@ -301,6 +301,9 @@ body.desktop .app.noside .toolbar{padding-left:84px}
 .p-row .q,.p-th .q{text-align:center}
 .p-row .r,.p-th .r{text-align:right}
 .p-row .q,.p-row .r{line-height:calc(20px*var(--k))}
+.p-row .q .bx{display:block;font-style:italic;font-size:calc(12.5px*var(--k));line-height:calc(17px*var(--k));color:#6c6c74}
+.p-btot{display:grid;grid-template-columns:1fr 100px 110px 130px;padding:calc(9px*var(--k)) 0 0;font-size:calc(12.5px*var(--k));font-style:italic;color:#4a4a52}
+.p-btot .q{text-align:center;font-weight:600}
 .p-tot{flex:none;margin:calc(18px*var(--k)) 40px 0 auto;width:420px}
 .p-tot .l{display:grid;grid-template-columns:1fr 157px;padding:5px 0;font-size:15px;line-height:21px;color:#45454a}
 .p-tot .l span:first-child{text-align:right;padding-right:22px}
@@ -786,8 +789,8 @@ const LOGO_D = 'M50,0 L93.4,25 L93.4,36.55 L50,11.55 L16.6,30.82 L16.6,48.05 L60
 const DELIVERY = ['1-2','2-3','3-5','5-7','7-10','10-15','15-20'];
 const COLOURS = ['Mix','White','Black','Other','None'];
 const PAGE_H = 1123;
-const TINTS = { gray:'#f1f2f4', white:'#f8f8fa', orange:'#fdebd6' };
-const SWATCH = { gray:'#c9cacf', white:'#f4f4f6', orange:'#f3b87c' };
+const TINTS = { gray:'#f1f2f4', orange:'#fdebd6' };
+const SWATCH = { gray:'#c9cacf', orange:'#f3b87c' };
 
 /* ───────────── helpers ───────────── */
 const $ = (s, r=document) => r.querySelector(s);
@@ -857,6 +860,21 @@ function calc(inv){
   const roundAdj = inv.roundOff ? r2(Math.ceil(pre - 1e-9) - pre) : 0;   /* always up: 0.3 and 0.4 both go to the next rupee */
   return { lines, sub, taxable, gst, rate, taxOn, mixed: taxOn && taxable < sub - .004, roundAdj, total: r2(pre + roundAdj) };
 }
+/* boxes ordered = packets ÷ packets per box; shown when it comes to a full box or more */
+function boxCount(it){
+  if (it.kind === 'other') return null;
+  const bp = num(it.boxPkt), q = num(it.qty);
+  if (!(bp > 0 && q > 0)) return null;
+  const n = r2(q / bp);
+  return n >= 1 ? n : null;
+}
+const boxWord = n => `${+n.toFixed(2)} box`;
+function boxNote(it){ const n = boxCount(it); return n ? `<i class="bx">(${boxWord(n)})</i>` : ''; }
+function boxTotalRow(inv){
+  const ns = inv.items.map(boxCount).filter(Boolean);
+  if (ns.length < 2) return '';
+  return `<div class="p-btot"><div></div><div class="q">Total ${boxWord(r2(ns.reduce((a, b) => a + b, 0)))}</div><div></div><div></div></div>`;
+}
 function itemTitle(it){
   let t = (it.name || '').trim() || (it.kind === 'other' ? 'Item' : 'Paper Straw');
   if (it.kind !== 'other'){
@@ -897,7 +915,7 @@ function paperHTML(inv){
   const rows = inv.items.map((it, i) => {
     const lines = itemLines(it).map(l => `<div>${esc(l)}</div>`).join('');
     const q = String(it.qty ?? '').trim();
-    return `<div class="p-row"><div class="it"><b>${esc(itemTitle(it))}</b>${lines}</div><div class="q">${esc(q)}</div><div class="r">${inr(num(it.price))}</div><div class="r">${inr(c.lines[i])}</div></div>`;
+    return `<div class="p-row"><div class="it"><b>${esc(itemTitle(it))}</b>${lines}</div><div class="q">${esc(q)}${boxNote(it)}</div><div class="r">${inr(num(it.price))}</div><div class="r">${inr(c.lines[i])}</div></div>`;
   }).join('');
   const taxLabel = `${esc((inv.taxName || '').trim() || 'Tax')} (${fmtRate(c.rate)}%)${c.mixed ? ' on ' + inr(c.taxable) : ''}`;
   const tl = [];
@@ -915,7 +933,7 @@ function paperHTML(inv){
   <div class="p-band"><div><div class="bt">Bill to</div><div class="bn">${esc(inv.customer)}</div>${addr ? `<div class="ba">${esc(addr)}</div>` : ''}</div>
     <div><div class="lb">Proforma Invoice #</div><div class="lb">Date</div></div>
     <div><div class="vl">${esc(inv.number)}</div><div class="vl">${esc(fmtDate(inv.date))}</div></div></div>
-  <div class="p-table"><div class="p-th"><div>Item</div><div class="q">Quantity</div><div class="r">Price</div><div class="r">Amount</div></div>${rows}</div>
+  <div class="p-table"><div class="p-th"><div>Item</div><div class="q">Quantity (pkt)</div><div class="r">Price</div><div class="r">Amount</div></div>${rows}${boxTotalRow(inv)}</div>
   <div class="p-tot">${totals}</div>
   <div class="p-due"><div class="k">Amount due</div><div class="v">${inr(c.total)}</div></div>
   ${pay.length ? `<div class="p-pay"><h5>Payment instruction</h5>${pay.map(l => `<p>${esc(l)}</p>`).join('')}</div>` : ''}
@@ -1197,7 +1215,7 @@ function parseOrder(text){
   } else {
     const first = /\d+(?:\.\d+)?\s*(?:boxes|box|pet+(?:y|i|ies|is)|packets?|pkts?|pks?|cartons?|mm|inch|inches|straws?)\b|\b(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|a)(?:[\s-]+(?:one|two|three|four|five|six|seven|eight|nine|ten|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|and))*\s+(?:boxes|box|pet+(?:y|i|ies|is)|packets?|pkts?|pks?|cartons?|mm|inch|inches|straws?)\b|packing|freight|§n\d+§/.exec(t);
     const lead = (first ? src.slice(0, first.index) : '').replace(/[\s:,.;-]+$/g, '').trim();
-    if (lead && !/[\d§]/.test(lead) && /^[a-z]/i.test(lead) && lead.split(/\s+/).length <= 6 && !/\b(invoice|proforma|order|gst|tax|advance|please|make|create|rate|wrapped|wrap|individual|individually|single|general|default|usual|basic|plain|standard|regular|normal)\b/i.test(lead)){
+    if (lead && !/[\d§]/.test(lead) && /^[a-z]/i.test(lead) && lead.split(/\s+/).length <= 6 && !/\b(invoice|proforma|order|gst|tax|advance|please|make|create|rate|highlight|tint|header|colou?r|wrapped|wrap|individual|individually|single|general|default|usual|basic|plain|standard|regular|normal)\b/i.test(lead)){
       out.customer = lead === lead.toLowerCase() ? qfCap(lead) : lead;
       t = ' '.repeat(lead.length) + t.slice(lead.length);
     }
@@ -1212,8 +1230,8 @@ function parseOrder(text){
   const take = (re, fn) => { t = t.replace(re, (...a) => { fn(...a); return ' '; }); };
   const MON = '(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.?';
   const now = new Date(), yr = now.getFullYear();
-  take(/\b(?:highlight|tint|header)\s*(?:colou?r)?\s*(?:is|to|:|as)?\s*(gr[ae]y|white|(?:light\s+|pale\s+)?orange|peach|yellow)\b/, (_, c) => { out.tint = /gr[ae]y/.test(c) ? 'gray' : /orange|peach|yellow/.test(c) ? 'orange' : 'white'; });
-  take(/\b(gr[ae]y|white|(?:light\s+|pale\s+)?orange|peach|yellow)\s*(?:highlight|tint)\b/, (_, c) => { out.tint = /gr[ae]y/.test(c) ? 'gray' : /orange|peach|yellow/.test(c) ? 'orange' : 'white'; });
+  take(/\b(?:highlight|tint|header)\s*(?:colou?r)?\s*(?:is|to|:|as)?\s*(gr[ae]y|(?:light\s+|pale\s+)?orange|peach|yellow)\b/, (_, c) => { out.tint = /gr[ae]y/.test(c) ? 'gray' : 'orange'; });
+  take(/\b(gr[ae]y|(?:light\s+|pale\s+)?orange|peach|yellow)\s*(?:highlight|tint)\b/, (_, c) => { out.tint = /gr[ae]y/.test(c) ? 'gray' : 'orange'; });
   take(/\b(?:tax\s*name|call(?:ed)?\s+(?:it|the\s+tax|tax)|name\s+the\s+tax)\s*(?:is|:|as)?\s*([a-z]+)/, (_, n) => { out.taxName = n.length <= 4 ? n.toUpperCase() : qfCap(n); });
   take(/\b(?:invoice\s*(?:number|no\.?|#)|proforma\s*(?:number|no\.?)|number|no\.|#)\s*(?:is|:|=)?\s*(?:se\s*-?\s*)?(\d{3,6})\b/, (_, n) => { out.number = 'SE' + n; });
   take(new RegExp('\\b(?:dated?|on)?\\s*(?:is|:)?\\s*(\\d{1,2})(?:st|nd|rd|th)?[\\s/.-]+' + MON + '(?:[\\s,/.-]+(\\d{4}))?'), (_, d, mo, y) => { out.date = qfISO(+(y || yr), QF_MONTHS.indexOf(mo), +d); });
@@ -1460,7 +1478,7 @@ function paperHTML1(inv){
   const rows = inv.items.map((it, i) => {
     const lines = itemLines(it).map(l => `<div>${esc(l)}</div>`).join('');
     const q = String(it.qty ?? '').trim();
-    return `<div class="p-row"><div class="it"><b>${esc(itemTitle(it))}</b>${lines}</div><div class="q">${esc(q)}</div><div class="r">${inr(num(it.price))}</div><div class="r">${inr(c.lines[i])}</div></div>`;
+    return `<div class="p-row"><div class="it"><b>${esc(itemTitle(it))}</b>${lines}</div><div class="q">${esc(q)}${boxNote(it)}</div><div class="r">${inr(num(it.price))}</div><div class="r">${inr(c.lines[i])}</div></div>`;
   }).join('');
   const taxLabel = `${esc((inv.taxName || '').trim() || 'Tax')} (${fmtRate(c.rate)}%)${c.mixed ? ' on ' + inr(c.taxable) : ''}`;
   const tl = [];
@@ -1478,7 +1496,7 @@ function paperHTML1(inv){
   <div class="p-band"><div><div class="bt">Bill to</div><div class="bn">${esc(inv.customer)}</div>${addr ? `<div class="ba">${esc(addr)}</div>` : ''}</div>
     <div><div class="lb">Proforma Invoice #</div><div class="lb">Date</div></div>
     <div><div class="vl">${esc(inv.number)}</div><div class="vl">${esc(fmtDate(inv.date))}</div></div></div>
-  <div class="p-table"><div class="p-th"><div>Item</div><div class="q">Quantity</div><div class="r">Price</div><div class="r">Amount</div></div>${rows}</div>
+  <div class="p-table"><div class="p-th"><div>Item</div><div class="q">Quantity (pkt)</div><div class="r">Price</div><div class="r">Amount</div></div>${rows}${boxTotalRow(inv)}</div>
   <div class="p-tot">${totals}</div>
   <div class="p-due"><div class="k">Amount due</div><div class="v">${inr(c.total)}</div></div>
   <div class="p-payrow"><div class="pr-l">${pay.length ? `<div class="p-pay"><h5>Payment instruction</h5>${pay.map(l => `<p>${esc(l)}</p>`).join('')}</div>` : ''}
