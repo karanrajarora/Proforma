@@ -733,7 +733,7 @@ function loadRateCard(){
   try { rc = JSON.parse(localStorage.getItem(RC_KEY) || 'null'); } catch {}
   setRateCard(rc && rc.plain ? rc : { plain:RATE_CARD_DEFAULT, wrap:WRAP_CARD_DEFAULT });
 }
-function saveRateCard(){ try { localStorage.setItem(RC_KEY, JSON.stringify({ plain:RATE_CARD, wrap:WRAP_CARD })); } catch {} }
+function saveRateCard(){ try { localStorage.setItem(RC_KEY, JSON.stringify({ plain:RATE_CARD, wrap:WRAP_CARD })); } catch {} try { navigator.storage?.persist?.(); } catch {} }
 loadRateCard();
 const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
