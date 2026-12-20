@@ -172,7 +172,7 @@ body.desktop .app.noside .toolbar{padding-left:84px}
 .rcp .brand{display:flex;gap:14px;align-items:center}.rcp .brand svg{width:52px;height:52px}
 .rcp .brand b{display:block;font-size:19px;font-weight:800;letter-spacing:.2px}.rcp .brand span{font-size:11px;color:#6c6c74;line-height:1.5;display:block}
 .rcp .title{text-align:right}.rcp .title h1{margin:0;font-size:34px;font-weight:700;letter-spacing:-.5px;color:#26262a}.rcp .title span{font-size:12px;color:#6c6c74}
-.rcp .bar{height:4px;background:#d97757;border-radius:2px;margin:20px 0 16px}
+.rcp .rbar{height:4px;background:#d97757;border-radius:2px;margin:20px 0 16px}
 .rcp .key{display:flex;gap:10px;margin-bottom:12px}
 .rcp .key div{flex:1;border-radius:12px;padding:12px 16px;display:flex;align-items:center;gap:12px}
 .rcp .key .moq{background:#d97757;color:#fff}.rcp .key .gst{background:#26262a;color:#fff}
@@ -262,7 +262,7 @@ body.desktop .app.noside .toolbar{padding-left:84px}
 .v2 .brand{display:flex;gap:14px;align-items:center}.v2 .brand svg{width:52px;height:52px;flex:none}
 .v2 .brand b{display:block;font-size:19px;font-weight:800;letter-spacing:.2px}.v2 .brand span{font-size:11px;color:#6c6c74;line-height:1.5;display:block}
 .v2 .ttl{margin:4px 0 0;font-size:30px;font-weight:700;letter-spacing:-.5px;line-height:1.1;white-space:nowrap}
-.v2 .bar{flex:none;height:4px;background:var(--acc);border-radius:2px;margin:calc(20px*max(var(--k),.7)) 0 calc(18px*max(var(--k),.7))}
+.v2 .vbar{flex:none;height:4px;background:var(--acc);border-radius:2px;margin:calc(20px*max(var(--k),.7)) 0 calc(18px*max(var(--k),.7))}
 .v2 .info{flex:none;display:flex;gap:10px;margin-bottom:calc(22px*max(var(--k),.6))}
 .v2 .info>div{background:var(--card);border-radius:12px;padding:calc(13px*var(--k)) 16px}
 .v2 .bill{flex:1.6;min-width:0}.v2 .meta{flex:1;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-content:start}
@@ -1644,7 +1644,7 @@ function rateCardDoc(){
   return `<div class="rcp">
   <div class="top"><div class="brand">${markSVG('', '#262626')}<div><b>STATE EXPRESS INDUSTRIES</b><span>42/33 DLF Industrial Area, Kirti Nagar, Delhi 110015<br>GST: 07AEVFS7679J1ZT · strawsindia.com</span></div></div>
   <div class="title"><h1>Rate Card</h1><span>Paper straws · Rates as of ${esc(asOf)}</span></div></div>
-  <div class="bar"></div>
+  <div class="rbar"></div>
   <div class="key">${moq ? `<div class="moq"><big>MOQ ${esc(moq)}</big><small>Minimum order<br>quantity</small></div>` : ''}<div class="gst"><big>+18% GST</big><small>All prices below are<br>excluding GST</small></div></div>
   <div class="how"><div><b>Packet</b>Regular: 50 straws in a packet. Individually wrapped: ${WRAP_STRAWS} straws.</div><div><b>Box</b>Straws ship in boxes. Packets per box depend on the size.</div><div><b>Price</b>Rates are per packet. Box price = packet price × packets in a box.</div></div>
   ${sec('Paper Straws', '1 packet = 50 straws', RATE_CARD, 50)}
@@ -1718,7 +1718,7 @@ function v2Hsn(inv){
   return [...set];
 }
 function v2Head(){
-  return `<div class="h"><div class="brand">${markSVG('', '#262626')}<div><b>${CO.name}</b><span>42/33 DLF Industrial Area, Kirti Nagar, Delhi 110015<br>GST: ${CO.gst} · strawsindia.com</span></div></div><div class="ttl">Proforma Invoice</div></div><div class="bar"></div>`;
+  return `<div class="h"><div class="brand">${markSVG('', '#262626')}<div><b>${CO.name}</b><span>42/33 DLF Industrial Area, Kirti Nagar, Delhi 110015<br>GST: ${CO.gst} · strawsindia.com</span></div></div><div class="ttl">Proforma Invoice</div></div><div class="vbar"></div>`;
 }
 function v2Bank(){
   return `<div class="bank"><span class="lab">Bank details</span><div class="grid"><span>Bank Name</span><b>${esc(BANK.bank)}</b><span>A/c No.</span><b>${esc(BANK.acct)}</b><span>Branch &amp; IFS Code</span><b>${esc(BANK.branch)}</b></div></div>`;
