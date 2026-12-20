@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon-v3.png">
+<link rel="icon" type="image/png" href="icon-192-v3.png">
 <meta name="theme-color" content="#1c1c1e">
 <meta name="robots" content="noindex,nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -690,8 +692,8 @@ function drawIcon(full){
   const g = c.getContext('2d'); g.scale(.5, .5);
   /* flat: charcoal tile, white invoice sheet with a curled corner, blue title bar, rupee coin */
   if (full){ /* home-screen icon: edge-to-edge square, the phone rounds the corners itself */
-    g.fillStyle = '#1a1a1c'; g.fillRect(0, 0, 1024, 1024); g.translate(512, 512); g.scale(1.12, 1.12); g.translate(-512, -512);
-  } else { g.beginPath(); g.roundRect(100, 100, 824, 824, 188); g.fillStyle = '#1a1a1c'; g.fill(); }
+    g.fillStyle = '#0a0a0a'; g.fillRect(0, 0, 1024, 1024); g.translate(512, 512); g.scale(1.12, 1.12); g.translate(-512, -512);
+  } else { g.beginPath(); g.roundRect(100, 100, 824, 824, 188); g.fillStyle = '#0a0a0a'; g.fill(); }
   const sx = 290, sy = 182, sw = 444, sh = 660, f = 132, q = 60;
   g.beginPath(); g.moveTo(sx + q, sy); g.lineTo(sx + sw - f, sy); g.lineTo(sx + sw, sy + f); g.lineTo(sx + sw, sy + sh - q);
   g.quadraticCurveTo(sx + sw, sy + sh, sx + sw - q, sy + sh); g.lineTo(sx + q, sy + sh); g.quadraticCurveTo(sx, sy + sh, sx, sy + sh - q); g.lineTo(sx, sy + q); g.quadraticCurveTo(sx, sy, sx + q, sy); g.closePath();
@@ -733,7 +735,7 @@ function setView(v){ $('#lite').classList.toggle('view-preview', v === 'preview'
   $('#modalBg').addEventListener('mousedown', e => { if (e.target.id === 'modalBg') closeSheet(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#modalBg').hidden) closeSheet(); });
   renderForm(); renderPreview();
-  try { [['icon', drawIcon(false)], ['apple-touch-icon', drawIcon(true)]].forEach(([rel, href]) => { const l = document.createElement('link'); l.rel = rel; l.href = href; document.head.appendChild(l); }); } catch {}
+  
 })();
 
 </script>
