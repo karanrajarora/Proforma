@@ -96,6 +96,16 @@ body.desktop .app.noside .toolbar{padding-left:84px}
 .switch input:checked+i::after{transform:translateX(16px)}
 .switch input:focus-visible+i{outline:2px solid var(--accent);outline-offset:2px}
 .warn{color:#ffb340}
+.qf-bar{display:flex;align-items:center;gap:10px;padding:8px 14px 12px;border-top:1px solid var(--line)}
+.qf-bar span{flex:1;font-size:11.5px;color:var(--text-3)}
+.qf-res{padding:10px 14px 12px;border-top:1px solid var(--line);font-size:12.5px;line-height:1.5;color:var(--text-2)}
+.qf-res ul{margin:4px 0 0;padding:0;list-style:none}
+.qf-res li{padding:2px 0}
+.qf-res b{color:var(--text);font-weight:600}
+.qf-res .w{color:#ffb340}
+.qf-res .ttl{display:flex;align-items:center;gap:8px;color:var(--text);font-weight:600}
+.qf-res .ttl .link{margin-left:auto}
+
 </style>
 <style>
 .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.5);backdrop-filter:blur(3px);display:grid;place-items:center;z-index:60}
@@ -427,6 +437,338 @@ function fitDoc(doc){
 }
 
 
+/* ───────────── Quick fill: reads a typed or dictated order and turns it into invoice fields (no AI, no network) ───────────── */
+const QF_RATE = (typeof RATE_CARD !== 'undefined') ? RATE_CARD : {};
+const QF_DEFAULT_SIZE = { mm:'8', inch:'8' };
+const QF_UNITS = '(?:boxes|box|bx|cartons?|ctns?|packets?|pkts?|packs?|straws?|pcs|pieces|mm|inch|inches|percent|%|x|by|times|days?|rupees?|rs)';
+const QF_NUMW = { zero:0, one:1, two:2, three:3, four:4, five:5, six:6, seven:7, eight:8, nine:9, ten:10, eleven:11, twelve:12, thirteen:13, fourteen:14, fifteen:15, sixteen:16, seventeen:17, eighteen:18, nineteen:19, twenty:20, thirty:30, forty:40, fifty:50, sixty:60, seventy:70, eighty:80, ninety:90 };
+const QF_COLOURS = ['red','blue','green','yellow','pink','orange','brown','kraft','purple','silver','gold','grey','gray','transparent','natural','cream','beige','navy','maroon','violet','peach','lavender','teal','cyan'];
+const QF_MONTHS = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+const qfCap = s => s.replace(/\b([a-z])/g, (_, c) => c.toUpperCase());
+const qfNum = s => parseFloat(String(s).replace(/,/g, ''));
+const qfISO = (y, m, d) => { const dt = new Date(y, m, d); return isNaN(dt) || dt.getMonth() !== m ? null : `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`; };
+
+/* "five boxes" → "5 boxes", "twenty five mm" → "25 mm", only when a unit follows, so ordinary words stay words */
+function qfWordsToDigits(t){
+  const re = new RegExp('\\b((?:(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|and|a)(?:[\\s-]+|$))+)(?=' + QF_UNITS + '\\b)', 'g');
+  return t.replace(re, run => {
+    const words = run.trim().split(/[\s-]+/).filter(w => w !== 'and' && w !== 'a');
+    if (!words.length) return run;
+    let cur = 0, any = false;
+    for (const w of words){
+      if (w === 'hundred'){ cur = (cur || 1) * 100; any = true; }
+      else if (w in QF_NUMW){ cur += QF_NUMW[w]; any = true; }
+    }
+    return any ? cur + ' ' : run;
+  }).replace(/\ba\s+(?=(?:box|carton|packet)\b)/g, '1 ').replace(/(\d+)\s*(by|x|×)\s+((?:(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:[\s-]+|$))+)/g, (_, n, by, words) => {
+    let cur = 0; words.trim().split(/[\s-]+/).forEach(w => { cur += QF_NUMW[w] || 0; });
+    return `${n} ${by} ${cur} `;
+  });
+}
+
+function qfCustomer(src, t){
+  const bad = /^(the|a|an|me|my|us|this|that|it|each|every|regular|standard|normal|usual|same|all|both|one|two|three|invoice|proforma|order|today|tomorrow|general|default)\b/;
+  const STOP = /[,;\n]|\s(?:with|having|and\s+(?=\d)|and\s+(?:gst|tax|no|without|round|advance|packing|transport|freight|general|default)|invoice|number|no\.|dated?|advance|gst|tax|please|plz|total|at|rate|price|round|packing|freight|delivery|deliver|general|default|highlight|(?:no|without)(?=\s+(?:gst|igst|tax|round|ex|freight|delivery)))\b|\s@|\s\d+(?:\.\d+)?\s*(?:(?:boxes|box|packets?|pkts?|cartons?|mm|inch|inches|x|by)\b|%)|\s\d+\s*(?:x|×)\s*\d/;
+  const lists = [
+    /\b(?:bill(?:ed)?\s+to|invoice\s+(?:is\s+)?(?:for|to)|proforma\s+(?:invoice\s+)?(?:is\s+)?(?:for|to)|customer(?:\s+name)?(?:\s+is)?|party(?:\s+name)?(?:\s+is)?|client(?:\s+name)?(?:\s+is)?|name\s+is|m\/s|order\s+(?:is\s+)?(?:for|from))\b[\s:,-]*/g,
+    /\bfor\b[\s:,-]*/g
+  ];
+  for (const re of lists){
+    re.lastIndex = 0; let m;
+    while ((m = re.exec(t))){
+      const start = m.index + m[0].length;
+      const rest = t.slice(start);
+      const sm = STOP.exec(rest);
+      const end = start + (sm ? sm.index : rest.length);
+      let name = src.slice(start, end).replace(/[\s:.,;-]+$/g, '').trim();
+      { const stripped = name.replace(/^(?:the\s+)?(?:(?:company|firm|party|customer|client|shop|store|m\/s)\s+(?:named\s+|called\s+|name\s+)?)?(?=\S)/i, ''); if (stripped && stripped.length >= 2) name = stripped; }
+      if (name.length < 2 || !/[a-z]/i.test(name) || /^[\d§]/.test(name) || bad.test(name.toLowerCase()) || name.split(/\s+/).length > 8) continue;
+      if (name === name.toLowerCase()) name = qfCap(name);
+      return { name, from: m.index, to: end };
+    }
+  }
+  return null;
+}
+
+function parseOrder(text){
+  const out = { customer:'', address:null, number:null, date:null, tint:null, items:[], extras:[], gst:null, taxRate:null, taxName:null,
+    advance:null, dispatch:null, delivery:null, exMode:null, exText:null, roundOff:null, defaults:false, append:false, warnings:[], assumed:[], understood:0 };
+  let src = String(text || '').replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').trim();
+  if (!src) return out;
+  out.append = /^(?:please\s+)?(?:add|also add|plus|and add)\b/i.test(src);
+  src = src.replace(/^(?:please\s+|plz\s+)?(?:make|create|generate|prepare|do|write|start)\s+(?:me\s+)?(?:a\s+|an\s+|the\s+|one\s+)?(?:new\s+)?(?:proforma\s+)?(?:invoice|pi|pro forma)?\s*/i, '').replace(/^(?:please\s+|plz\s+)?(?:add|also add)\s+/i, '');
+  let t = src.toLowerCase();
+
+  /* free text that must keep its capital letters is set aside first: notes, address, a custom ex-factory line */
+  const notes = [];
+  const stashText = (re, fn) => {
+    let m;
+    while ((m = re.exec(t))){
+      const val = src.slice(m.index + m[0].length - m[1].length, m.index + m[0].length).replace(/[\s.,;-]+$/g, '').trim();
+      const ph = fn(val);
+      src = src.slice(0, m.index) + ph + src.slice(m.index + m[0].length);
+      t = t.slice(0, m.index) + ph + t.slice(m.index + m[0].length);
+      re.lastIndex = m.index + ph.length;
+    }
+  };
+  stashText(/\bex[\s-]*factory\s*(?:line|text|note)?\s*(?:is|:|says|as|-)\s*([^;\n]+)/g, v => { out.exMode = 'custom'; out.exText = v; return ' '; });
+  stashText(/\baddress\s*(?:is|:|-)?\s*([^;\n]+?)(?=\s*(?:[;\n]|$|\s\d+(?:\.\d+)?\s*(?:boxes|box|packets?|pkts?|cartons?)\b))/g, v => { out.address = v; return ' '; });
+  stashText(/\b(?:note|comment|remark)s?\s*(?:is|:|-|says)?\s*([^;\n]+?)(?=\s*(?:[;\n]|$|,\s*\d|\s+and\s+\d))/g, v => { notes.push(v); return ` §N${notes.length - 1}§ `; });
+  t = t.replace(/\s+/g, ' '); src = src.replace(/\s+/g, ' ');
+  /* keep indices aligned after collapsing spaces */
+  if (t.length !== src.length) src = t;
+
+  /* customer */
+  const c = qfCustomer(src, t);
+  if (c){
+    out.customer = c.name;
+    t = t.slice(0, c.from) + ' '.repeat(c.to - c.from) + t.slice(c.to);
+  } else {
+    const first = /\d+(?:\.\d+)?\s*(?:boxes|box|packets?|pkts?|cartons?|mm|inch|inches|straws?)\b|\b(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|a)(?:[\s-]+(?:one|two|three|four|five|six|seven|eight|nine|ten|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|and))*\s+(?:boxes|box|packets?|pkts?|cartons?|mm|inch|inches|straws?)\b|packing|freight|§n\d+§/.exec(t);
+    const lead = (first ? src.slice(0, first.index) : '').replace(/[\s:,.;-]+$/g, '').trim();
+    if (lead && !/[\d§]/.test(lead) && /^[a-z]/i.test(lead) && lead.split(/\s+/).length <= 6 && !/\b(invoice|proforma|order|gst|tax|advance|please|make|create|rate|general|default|usual|basic|plain|standard|regular|normal)\b/i.test(lead)){
+      out.customer = lead === lead.toLowerCase() ? qfCap(lead) : lead;
+      t = ' '.repeat(lead.length) + t.slice(lead.length);
+    }
+  }
+  t = ' ' + qfWordsToDigits(t.replace(/\s+/g, ' ').trim()).replace(/(\d)\s*(?:percent|per cent)\b/g, '$1%') + ' ';
+  t = t.replace(/(\d),(\d{3})/g, '$1$2').replace(/\b(?:quantity|qty)\s*(?:of|is|:|=)?\s*(\d+)/g, '$1 packets');
+
+  /* settings of one item: "tax free", "no gst on this" */
+  t = t.replace(/\b(?:tax|gst)\s*[- ]?free\b|\b(?:no|without)\s+(?:gst|tax)\s+on\s+(?:this|that|it|these|those|the\s+\w+\s+(?:one|item))\b|\b(?:this|that|it)\s+(?:is\s+)?(?:without|no)\s+(?:gst|tax)\b/g, ' §NT§ ');
+
+  /* whole-invoice settings, taken out of the text first so they never look like items */
+  const take = (re, fn) => { t = t.replace(re, (...a) => { fn(...a); return ' '; }); };
+  const MON = '(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.?';
+  const now = new Date(), yr = now.getFullYear();
+  take(/\b(?:highlight|tint|header)\s*(?:colou?r)?\s*(?:is|to|:|as)?\s*(gr[ae]y|blue|green|yellow)\b/, (_, c) => { out.tint = c === 'grey' ? 'gray' : c; });
+  take(/\b(gr[ae]y|blue|green|yellow)\s*(?:highlight|tint)\b/, (_, c) => { out.tint = c === 'grey' ? 'gray' : c; });
+  take(/\b(?:tax\s*name|call(?:ed)?\s+(?:it|the\s+tax|tax)|name\s+the\s+tax)\s*(?:is|:|as)?\s*([a-z]+)/, (_, n) => { out.taxName = n.length <= 4 ? n.toUpperCase() : qfCap(n); });
+  take(/\b(?:invoice\s*(?:number|no\.?|#)|proforma\s*(?:number|no\.?)|number|no\.|#)\s*(?:is|:|=)?\s*(?:se\s*-?\s*)?(\d{3,6})\b/, (_, n) => { out.number = 'SE' + n; });
+  take(new RegExp('\\b(?:dated?|on)?\\s*(?:is|:)?\\s*(\\d{1,2})(?:st|nd|rd|th)?[\\s/.-]+' + MON + '(?:[\\s,/.-]+(\\d{4}))?'), (_, d, mo, y) => { out.date = qfISO(+(y || yr), QF_MONTHS.indexOf(mo), +d); });
+  take(new RegExp('\\b(?:dated?|on)\\s*(?:is|:)?\\s*' + MON + '\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s*(\\d{4}))?'), (_, mo, d, y) => { out.date = qfISO(+(y || yr), QF_MONTHS.indexOf(mo), +d); });
+  take(/\b(?:dated?|on)\s*(?:is|:)?\s*(\d{1,2})[\/.-](\d{1,2})(?:[\/.-](\d{2,4}))?\b/, (_, d, mo, y) => { const yy = y ? (y.length === 2 ? 2000 + +y : +y) : yr; out.date = qfISO(yy, +mo - 1, +d); });
+  take(/\byesterday\b/, () => { const d = new Date(now); d.setDate(d.getDate() - 1); out.date = qfISO(d.getFullYear(), d.getMonth(), d.getDate()); });
+  take(/\btomorrow\b/, () => { const d = new Date(now); d.setDate(d.getDate() + 1); out.date = qfISO(d.getFullYear(), d.getMonth(), d.getDate()); });
+  take(/\b(?:today'?s?\s+date|date\s+today|dated?\s+today|today)\b/, () => { out.date = qfISO(yr, now.getMonth(), now.getDate()); });
+  take(/\b(?:no|without|zero|exclude|excluding)\s+(?:gst|tax|igst|vat)\b/, () => { out.gst = false; });
+  take(/(\d+(?:\.\d+)?)\s*%\s*(gst|igst|tax|vat)\b/, (_, r, n) => { out.gst = true; out.taxRate = r; if (!out.taxName) out.taxName = n === 'tax' ? 'Tax' : n.toUpperCase(); });
+  take(/\b(gst|igst|tax|vat)\s*(?:of|at|@|is|:)?\s*(\d+(?:\.\d+)?)\s*%?(?!\s*(?:boxes|box|packets?|mm|inch))/, (_, n, r) => { out.gst = true; out.taxRate = r; if (!out.taxName) out.taxName = n === 'tax' ? 'Tax' : n.toUpperCase(); });
+  take(/\b(?:with|plus|add|including|incl\.?|charge|apply)\s+(gst|igst|tax|vat)\b/, (_, n) => { out.gst = true; if (n !== 'gst' && !out.taxName) out.taxName = n === 'tax' ? 'Tax' : n.toUpperCase(); });
+  if (out.taxRate !== null || out.gst) take(/\b(?:called|named|call it|name it)\s+(?:it\s+)?([a-z]+)\b/, (_, n) => { out.taxName = n.length <= 4 && n !== 'tax' ? n.toUpperCase() : qfCap(n); });
+  take(/\b(?:no|without|don'?t|do not)\s+round(?:ed)?\s*(?:off|up)\b/, () => { out.roundOff = false; });
+  take(/\bround(?:ed)?\s*(?:off|up)\b/, () => { out.roundOff = true; });
+  take(/\b(?:full|100\s*%)\s*advance\b/, () => { out.advance = '100'; out.dispatch = '0'; });
+  take(/(\d+(?:\.\d+)?)\s*%\s*(?:advance|adv)\b/, (_, a) => { out.advance = a; });
+  take(/\badvance\s*(?:of|is|:|=)?\s*(\d+(?:\.\d+)?)\s*%?/, (_, a) => { out.advance = a; });
+  take(/(\d+(?:\.\d+)?)\s*%\s*(?:before\s*dispatch|on\s*dispatch|at\s*dispatch|dispatch|balance|before)\b/, (_, d) => { out.dispatch = d; });
+  take(/\b(?:before|on|at)\s*dispatch\s*(?:of|is|:|=)?\s*(\d+(?:\.\d+)?)\s*%?/, (_, d) => { out.dispatch = d; });
+  take(/\b(?:no|without|skip|hide|don'?t\s+show|remove)\s+(?:the\s+)?(?:ex[\s-]*factory|freight)(?:\s+(?:line|text|note))?\b|\bex[\s-]*factory\s*(?:line\s*)?(?:blank|off|none|hidden)\b/, () => { out.exMode = 'none'; });
+  take(/\b(?:ex[\s-]*factory|freight\s+(?:not\s+included|extra))\b/, () => { if (!out.exMode) out.exMode = 'standard'; });
+  take(/\b(?:no|without|skip|hide|don'?t\s+show|remove)\s+(?:the\s+)?delivery(?:\s+(?:time|timeline|days|line))?\b/, () => { out.delivery = 'none'; });
+  take(/(?:delivery|dispatch|ready|within|in)\s*(?:in|within|time|timeline|:)?\s*(\d+)\s*(?:-|to)\s*(\d+)\s*(?:working\s*)?days?/, (_, a, b) => { out.delivery = a + '-' + b; });
+  take(/(?:delivery|within)\s*(?:in|within|time|timeline|:)?\s*(\d+)\s*(?:working\s*)?days?/, (_, a) => { out.delivery = a; });
+  take(/(\d+)\s*(?:-|to)\s*(\d+)\s*working\s*days?/, (_, a, b) => { out.delivery = a + '-' + b; });
+  if (/\b(?:general|generic|defaults?|as usual|usual|basic|plain|regular|normal|standard)\b(?!\s*(?:rate|price|ex\b|freight))/.test(t)) out.defaults = true;
+  if (out.advance !== null && out.dispatch === null && out.advance !== '100') out.dispatch = String(Math.max(0, +(100 - qfNum(out.advance)).toFixed(2)));
+
+  /* extra charges such as packing or freight */
+  const FILL = /^(?:and|plus|add|with|the|a|an|extra|also|for|of|then|include|including)\s+/;
+  t = t.replace(/\b([a-z]+(?:\s+[a-z]+)?)\s+(?:charges?|charge|cost|fees?)\s*(?:of|at|is|:|=|@)?\s*(?:rs\.?\s*|₹\s*|inr\s*)?(\d+(?:\.\d+)?)(?!\s*(?:boxes|box|packets?|pkts?|mm|inch|inches|%|x|by|days?))/g, (_, n, amt) => {
+    let name = n; while (FILL.test(name)) name = name.replace(FILL, '');
+    if (!name || /^(?:tax|gst|igst|round|rate|price|per)$/.test(name)) return _;
+    out.extras.push({ name: qfCap(name) + ' charges', price: amt }); return ' ';
+  });
+  t = t.replace(/\b(?:other|extra)\s+item\s+([a-z][a-z ]{1,28}?)\s*(?:of|at|for|@|:|=)?\s*(?:rs\.?\s*|₹\s*)?(\d+(?:\.\d+)?)(?!\s*(?:boxes|box|packets?|mm|inch|%|days?))/g, (_, n, amt) => { out.extras.push({ name: qfCap(n.trim()), price: amt }); return ' '; });
+  t = t.replace(/\b(packing|packaging|transport(?:ation)?|freight|courier|loading|handling|printing|labour|labor)\s*(?:of|is|at|=|:|@)?\s*(?:rs\.?\s*|₹\s*|inr\s*)?(\d+(?:\.\d+)?)(?!\s*(?:boxes|box|packets?|pkts?|mm|inch|inches|%|x|by|days?))/g, (_, n, amt) => { out.extras.push({ name: qfCap(n) + ' charges', price: amt }); return ' '; });
+
+  /* box / packet size definitions, set aside so their numbers are not mistaken for quantities */
+  const defs = [];
+  const stash = (re, kind) => { t = t.replace(re, (_, n) => { defs.push({ kind, n: qfNum(n) }); return ` §${defs.length - 1}§ `; }); };
+  stash(/(\d+)\s*(?:packets?|pkts?|packs?)\s*(?:per|in\s*(?:a|1|one|each|every)?|a|each|\/)\s*(?:box|carton|ctn)\b/g, 'box');
+  stash(/\b(?:1\s*)?(?:box|carton|ctn)\s*(?:=|of|has|contains|is|:)\s*(\d+)\s*(?:packets?|pkts?|packs?)\b/g, 'box');
+  stash(/(\d+)\s*(?:straws?|pcs|pieces)\s*(?:per|in\s*(?:a|1|one|each|every)?|a|each|\/)\s*(?:packet|pkt|pack)\b/g, 'pkt');
+  stash(/\b(?:1\s*)?(?:packet|pkt|pack)\s*(?:=|of|has|contains|is|:)\s*(\d+)\s*(?:straws?|pcs|pieces)?/g, 'pkt');
+
+  /* find the quantities: each one is the anchor of an item */
+  const QTY = /(\d+(?:\.\d+)?)\s*(?:x\s*)?(boxes|box|bx|cartons?|ctns?|packets?|pkts?|packs?|straws?|pcs|pieces)\b/g;
+  const anchors = []; let m;
+  while ((m = QTY.exec(t))){
+    const u = m[2]; const unit = /^(box|bx|carton|ctn)/.test(u) ? 'box' : /^(straw|pcs|piece)/.test(u) ? 'straw' : 'pkt';
+    anchors.push({ start: m.index, end: m.index + m[0].length, n: qfNum(m[1]), unit });
+  }
+  const SIZE_ANY = /\d+(?:\.\d+)?\s*(?:mm|inch(?:es)?|in\b|"|×|x\s*\d|by\s*\d)/;
+  const firstSize = SIZE_ANY.exec(t);
+  const sizeFirst = anchors.length && firstSize && firstSize.index < anchors[0].start;
+  const chunks = [];
+  if (anchors.length){
+    if (!sizeFirst){
+      anchors.forEach((a, i) => chunks.push({ a, text: t.slice(a.end, i + 1 < anchors.length ? anchors[i + 1].start : t.length) }));
+    } else {
+      let start = 0;
+      anchors.forEach((a, i) => {
+        let end = t.length;
+        if (i + 1 < anchors.length){
+          const s = SIZE_ANY.exec(t.slice(a.end));
+          end = s ? a.end + s.index : anchors[i + 1].start;
+          if (end > anchors[i + 1].start) end = anchors[i + 1].start;
+        }
+        chunks.push({ a, text: t.slice(start, a.start) + ' ' + t.slice(a.end, end) });
+        start = end;
+      });
+    }
+  }
+
+  chunks.forEach(({ a, text }, idx) => {
+    const it = { name:'Paper Straw', mm:'', inch:'', colour:'Mix', colourOther:'', pktStraws:null, boxPkt:null, price:null, per:null, unit:a.unit, n:a.n, taxed:null, note:'', sizeAssumed:false };
+    let s = ' ' + text + ' ';
+    s = s.replace(/§(\d+)§/g, (_, i) => { const d = defs[+i]; if (d.kind === 'box') it.boxPkt = String(d.n); else it.pktStraws = String(d.n); return ' '; });
+    s = s.replace(/§N(\d+)§/g, (_, i) => { it.note = notes[+i] || ''; return ' '; });
+    if (/§NT§/.test(s)){ it.taxed = false; s = s.replace(/§NT§/g, ' '); }
+    /* size */
+    const IN = '(?:inch(?:es)?|in\\b|"|″|”)';
+    let sm;
+    if ((sm = new RegExp('(\\d+(?:\\.\\d+)?)\\s*mm\\b[^\\d§]{0,14}?(\\d+(?:\\.\\d+)?)\\s*' + IN).exec(s))){ it.mm = sm[1]; it.inch = sm[2]; s = s.replace(sm[0], ' '); }
+    else if ((sm = new RegExp('(\\d+(?:\\.\\d+)?)\\s*' + IN + '[^\\d§]{0,14}?(\\d+(?:\\.\\d+)?)\\s*mm\\b').exec(s))){ it.inch = sm[1]; it.mm = sm[2]; s = s.replace(sm[0], ' '); }
+    else if ((sm = /(\d+(?:\.\d+)?)\s*(?:x|×|\*|by)\s*(\d+(?:\.\d+)?)/.exec(s))){ it.mm = sm[1]; it.inch = sm[2]; s = s.replace(sm[0], ' '); }
+    else {
+      const a1 = /(\d+(?:\.\d+)?)\s*mm\b/.exec(s); if (a1){ it.mm = a1[1]; s = s.replace(a1[0], ' '); }
+      const b1 = new RegExp('(\\d+(?:\\.\\d+)?)\\s*' + IN).exec(s); if (b1){ it.inch = b1[1]; s = s.replace(b1[0], ' '); }
+    }
+    if (!it.mm && !it.inch && out.defaults){ it.mm = QF_DEFAULT_SIZE.mm; it.inch = QF_DEFAULT_SIZE.inch; it.sizeAssumed = true; }
+    /* colour */
+    if (/\b(?:mix|mixed|assorted|multi\s*colou?r)\b/.test(s)) it.colour = 'Mix';
+    else if (/\bwhite\b/.test(s)) it.colour = 'White';
+    else if (/\bblack\b/.test(s)) it.colour = 'Black';
+    else { const w = QF_COLOURS.find(cc => new RegExp('\\b' + cc + '\\b').test(s)); if (w){ it.colour = 'Other'; it.colourOther = qfCap(w); } }
+    if (/\bpla\b/.test(s)) it.name = 'PLA Straw';
+    /* price */
+    const PER_BOX = '(?:\\s*(?:per|a|each|/)\\s*(?:box|carton))';
+    let pm;
+    if ((pm = new RegExp('(?:@|\\bat\\b|\\brate\\b|\\bprice\\b|\\bcost(?:ing)?\\b|\\bfor\\b)\\s*(?:is\\s*|of\\s*|=\\s*)?(?:rs\\.?\\s*|₹\\s*|inr\\s*)?(\\d+(?:\\.\\d+)?)(?!\\s*(?:mm\\b|inch|in\\b|"|x\\b|by\\b|%|boxes|box\\b|packets?|pkts?|days?))(' + PER_BOX + ')?').exec(s)) || (pm = new RegExp('(?:rs\\.?|₹|inr)\\s*(\\d+(?:\\.\\d+)?)(' + PER_BOX + ')?').exec(s)) || (pm = new RegExp('(\\d+(?:\\.\\d+)?)\\s*(?:rupees?|rs\\b)(' + PER_BOX + ')?').exec(s))){
+      it.price = pm[1]; it.per = pm[2] ? 'box' : 'pkt';
+    }
+    out.items.push(it);
+  });
+
+  /* nothing usable */
+  const anySetting = [out.gst, out.advance, out.dispatch, out.delivery, out.roundOff, out.exMode, out.date, out.number, out.tint, out.address].some(v => v !== null);
+  if (!out.items.length && !out.extras.length && out.customer === '' && !anySetting && !out.defaults)
+    out.warnings.push('I couldn’t find a quantity. Try: “5 boxes of 8 mm 8 inch mix, 3 boxes of 6 mm 8 inch white, for Sharma Traders”.');
+  else if (!out.items.length && /\b\d+\s*(?:mm|inch|x\s*\d)/.test(t))
+    out.warnings.push('I found a size but no quantity. Say how many boxes or packets.');
+  out.understood = out.items.length + out.extras.length + (out.customer ? 1 : 0) + (anySetting ? 1 : 0) + (out.defaults ? 1 : 0);
+  return out;
+}
+
+/* ───────────── Quick fill: apply what was understood ───────────── */
+let qf = { text:'', res:null, undo:null, inv:null };
+const qfFields = ['items','customer','address','number','date','tint','gst','taxName','taxRate','roundOff','advance','dispatch','dispatchTouched','exMode','exText','delivery','deliveryText'];
+const qfSnap = () => JSON.parse(JSON.stringify(qfFields.reduce((o, k) => (o[k] = cur[k], o), {})));
+function qfBuildItem(pi, warn, n){
+  const it = blankItem('straw');
+  it.name = pi.name; it.mm = pi.mm; it.inch = pi.inch; it.colour = pi.colour; it.colourOther = pi.colourOther;
+  const rc = rateFor(it);
+  if (rc){ it.pktStraws = '50'; it.boxPkt = String(rc.box); it.price = String(rc.price); }
+  if (pi.pktStraws) it.pktStraws = pi.pktStraws;
+  if (pi.boxPkt) it.boxPkt = pi.boxPkt;
+  if (pi.price){
+    let pr = num(pi.price);
+    if (pi.per === 'box'){ const bp = num(it.boxPkt); if (bp > 0) pr = r2(pr / bp); }
+    it.price = String(pr);
+  } else if (!rc && shown(it.mm) && shown(it.inch)) warn.push(`Item ${n}: ${it.mm} mm × ${it.inch} in isn’t on your rate card, so I left the price empty.`);
+  if (!shown(it.mm) || !shown(it.inch)) warn.push(`Item ${n}: I didn’t hear a full size. Say it like “8 by 8”, or say “general” for 8 × 8.`);
+  if (pi.sizeAssumed) warn.push(`Item ${n}: no size heard, so I used the general size ${it.mm} mm × ${it.inch} in.`);
+  if (pi.unit === 'box'){
+    it.boxes = String(pi.n);
+    if (!rc && !pi.boxPkt) warn.push(`Item ${n}: I assumed ${it.boxPkt} packets per box. Change it if that’s different.`);
+    applyBoxes(it, null);
+  } else if (pi.unit === 'straw') it.qty = String(Math.round(pi.n / (num(it.pktStraws) || 50)));
+  else it.qty = String(pi.n);
+  if (pi.taxed !== null) it.taxed = pi.taxed;
+  it.note = pi.note || '';
+  return it;
+}
+function qfDescribe(it){
+  if (it.kind === 'other') return `<b>${esc(it.name || 'Item')}</b> · ${inr(lineAmount(it))}`;
+  const size = shown(it.mm) && shown(it.inch) ? `${it.mm} mm × ${it.inch} in` : 'size missing';
+  const col = it.colour === 'Other' ? (it.colourOther || 'Other colour') : it.colour;
+  const q = shown(it.boxes) ? `${it.boxes} box${num(it.boxes) === 1 ? '' : 'es'} = ${it.qty} packets` : `${it.qty || 0} packets`;
+  const p = shown(it.price) ? `₹${fmtRate(num(it.price))}` : 'no price';
+  return `<b>${esc(it.name || 'Item')}</b> · ${esc(size)} · ${esc(col)} · ${q} × ${p} = <b>${inr(lineAmount(it))}</b>${it.taxed === false && it.kind !== 'other' ? ' · no tax' : ''}${it.note ? ' · note added' : ''}`;
+}
+function qfFill(){
+  if (!cur) return;
+  const ta = $('#qf-text'); qf.text = ta ? ta.value : qf.text;
+  const p = parseOrder(qf.text);
+  if (!p.understood){ qf.res = { ok:false, warn: p.warnings.length ? p.warnings : ['I didn’t catch anything to fill. Try: “5 boxes of 8 mm 8 inch mix for Sharma Traders”.'], lines:[] }; renderForm(); return; }
+  const snap = qfSnap(), warn = [...p.warnings], lines = [], added = [];
+  if (p.defaults && !p.append){
+    Object.assign(cur, { gst:true, taxName:'GST', taxRate:'18', roundOff:false, advance:'70', dispatch:'30', dispatchTouched:false, exMode:'standard', exText:'', delivery:'5-7', deliveryText:'' });
+    lines.push('Standard settings: 18% GST on, round off off, 70% / 30% payment, freight line, 5-7 working days');
+  }
+  if (p.customer){ cur.customer = p.customer; lines.push(`Customer: <b>${esc(p.customer)}</b>`); }
+  if (p.address){ cur.address = p.address; lines.push(`Address: ${esc(p.address)}`); }
+  if (p.number){ cur.number = p.number; lines.push(`Invoice number: <b>${esc(p.number)}</b>`); }
+  if (p.date){ cur.date = p.date; lines.push(`Date: ${esc(fmtDate(p.date))}`); }
+  if (p.tint){ cur.tint = p.tint; db.tint = p.tint; lines.push(`Highlight colour: ${esc(p.tint)}`); }
+  /* items */
+  const straw = p.items.map((pi, i) => qfBuildItem(pi, warn, i + 1));
+  const extras = p.extras.map(x => { const e = blankItem('other'); e.name = x.name; e.price = x.price; e.qty = ''; return e; });
+  if (straw.length || extras.length){
+    const isBlank = it => !shown(it.mm) && !shown(it.inch) && !shown(it.qty) && !shown(it.price) && !String(it.name || '').replace('Paper Straw', '').trim();
+    let base = cur.items.filter(it => !isBlank(it));
+    cur.items = (straw.length && !p.append) ? [...straw, ...extras] : [...base, ...straw, ...extras];
+    if (!cur.items.length) cur.items = [blankItem('straw')];
+    added.push(...straw, ...extras);
+  }
+  /* tax, payment, delivery */
+  if (p.gst !== null){ cur.gst = p.gst; if (p.gst && p.taxRate) cur.taxRate = p.taxRate; if (p.gst && p.taxName) cur.taxName = p.taxName; lines.push(p.gst ? `Tax on: ${esc(cur.taxName || 'Tax')} ${esc(cur.taxRate)}%` : 'Tax off'); }
+  else if (p.taxRate || p.taxName){ if (p.taxRate) cur.taxRate = p.taxRate; if (p.taxName) cur.taxName = p.taxName; lines.push(`Tax: ${esc(cur.taxName || 'Tax')} ${esc(cur.taxRate)}%`); }
+  if (p.roundOff !== null){ cur.roundOff = p.roundOff; lines.push(p.roundOff ? 'Round off on' : 'Round off off'); }
+  if (p.advance !== null || p.dispatch !== null){
+    if (p.advance !== null) cur.advance = p.advance;
+    if (p.dispatch !== null){ cur.dispatch = p.dispatch; cur.dispatchTouched = true; }
+    lines.push(`Payment: ${esc(cur.advance || '0')}% advance, ${esc(cur.dispatch || '0')}% before dispatch`);
+  }
+  if (p.exMode){ cur.exMode = p.exMode; if (p.exMode === 'custom') cur.exText = p.exText || ''; lines.push(p.exMode === 'none' ? 'Ex-factory line left off' : p.exMode === 'custom' ? 'Ex-factory line: your wording' : 'Ex-factory line: freight not included'); }
+  if (p.delivery){
+    if (p.delivery === 'none') cur.delivery = 'none';
+    else if (DELIVERY.includes(p.delivery)) cur.delivery = p.delivery;
+    else { cur.delivery = 'custom'; cur.deliveryText = p.delivery; }
+    lines.push(p.delivery === 'none' ? 'Delivery line left off' : `Delivery: ${esc(p.delivery)} working days`);
+  }
+  qf.undo = snap; qf.inv = cur.id;
+  touchEdit(); 
+  const total = calc(cur).total;
+  qf.res = { ok:true, items: added.map(qfDescribe), lines, warn, total };
+  if (p.append) qf.text = '';
+  renderForm();
+  $('#form').scrollTo({ top: 0, behavior: 'smooth' });
+}
+function qfUndo(){
+  if (!cur || !qf.undo) return;
+  Object.assign(cur, JSON.parse(JSON.stringify(qf.undo)));
+  qf.undo = null; qf.res = { ok:true, items:[], lines:['Undone. Your invoice is back as it was.'], warn:[] };
+  touchEdit(); renderForm();
+}
+function qfHTML(){
+  if (qf.inv !== cur.id){ qf.inv = cur.id; qf.res = null; qf.undo = null; qf.text = ''; }
+  const r = qf.res;
+  let res = '';
+  if (r){
+    const li = x => `<li>${x}</li>`;
+    res = `<div class="qf-res" role="status">
+      <div class="ttl">${r.ok ? 'Filled in' : 'Nothing filled'}${r.ok && qf.undo ? '<button class="link" data-act="qf-undo">Undo</button>' : ''}</div>
+      <ul>${(r.items || []).map(li).join('')}${(r.lines || []).map(li).join('')}${r.ok && r.items?.length ? li(`Amount due now <b>${inr(r.total)}</b>`) : ''}${(r.warn || []).map(w => `<li class="w">${esc(w)}</li>`).join('')}</ul></div>`;
+  }
+  return `<section class="group"><h3>Quick fill</h3><div class="card">
+    <div class="row full ta"><textarea id="qf-text" rows="4" spellcheck="false" placeholder="Type or dictate. Example: 5 boxes of 8 mm 8 inch mix, 3 boxes of 6 mm 8 inch white, for Sharma Traders, round off">${esc(qf.text)}</textarea></div>
+    <div class="qf-bar"><span>Press Enter or tap Fill invoice · “general” uses the standard defaults</span><button class="btn primary" data-act="qf-fill">Fill invoice</button></div>${res}
+  </div></section>`;
+}
+
+
 /* ───────────── editor ───────────── */
 function itemCard(it, i, n){
   const straw = it.kind !== 'other', otherCol = it.colour === 'Other';
@@ -467,7 +809,7 @@ function updateRateHint(i){
 }
 function renderForm(){
   const v = cur;
-  $('#form').innerHTML = `
+  $('#form').innerHTML = qfHTML() + `
   <section class="group"><h3>Invoice</h3><div class="card">
     <div class="row"><label for="f-number">Number</label><input id="f-number" data-f="number" value="${esc(v.number)}" placeholder="${PREFIX}${START_NUMBER}" spellcheck="false" autocomplete="off"></div>
     <div class="row"><span class="lbl">Highlight</span><span class="inline sw-row">${Object.keys(TINTS).map(k => `<button class="sw${(v.tint || 'gray') === k ? ' on' : ''}" data-act="tint" data-v="${k}" style="background:${SWATCH[k]}" title="${k[0].toUpperCase() + k.slice(1)}" aria-label="${k} highlight colour"></button>`).join('')}</span></div>
@@ -572,6 +914,8 @@ function onAct(e){
   const b = e.target.closest('[data-act]'); if (!b || !cur) return;
   const a = b.dataset.act;
   if (a === 'tint'){ cur.tint = b.dataset.v; db.tint = b.dataset.v; document.querySelectorAll('.sw').forEach(x => x.classList.toggle('on', x === b)); touchEdit(); }
+  if (a === 'qf-fill'){ qfFill(); return; }
+  if (a === 'qf-undo'){ qfUndo(); return; }
   if (a === 'today'){ cur.date = todayISO(); $('#f-date').value = cur.date; touchEdit(); }
   if (a === 'add-item'){
     cur.items.push(blankItem(b.dataset.kind)); renderItems(); touchEdit();
@@ -729,6 +1073,8 @@ function setView(v){ $('#lite').classList.toggle('view-preview', v === 'preview'
   loadDraft(); if (!cur) cur = blankInvoice();
   const form = $('#form');
   form.addEventListener('input', onField); form.addEventListener('change', onField); form.addEventListener('click', onAct);
+  form.addEventListener('input', e => { if (e.target.id === 'qf-text') qf.text = e.target.value; });
+  form.addEventListener('keydown', e => { if (e.target.id === 'qf-text' && e.key === 'Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); qfFill(); } });
   document.querySelectorAll('.seg').forEach(seg => seg.addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) setView(b.dataset.view); }));
   document.querySelectorAll('[data-exp]').forEach(b => b.addEventListener('click', () => exportAs(b.dataset.exp)));
   $('#btnNew').onclick = newInvoice;
