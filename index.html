@@ -114,6 +114,24 @@ body.desktop .app.noside .toolbar{padding-left:84px}
 .rc-exp{display:flex;align-items:center;gap:8px;background:var(--bg-1);border-radius:10px;padding:8px 10px 8px 12px;margin-bottom:12px;font-size:12.5px;color:var(--text-2)}
 .rc-exp span{flex:1}
 .rc-exp.pl b{color:#7aa2f0}
+.rc-notes{display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--text-3);margin:-2px 0 10px}
+.rc-notes small{font-size:11px}
+.rc-notes textarea{width:100%;box-sizing:border-box;min-height:52px;border-radius:7px;background:var(--bg-3);color:var(--text);border:0;padding:8px 10px;font:inherit;font-size:13px;resize:vertical}
+.rcp .cmt,.pcp .cmt{margin-top:auto;margin-bottom:12px;border-radius:10px;padding:11px 14px;font-size:11.5px;line-height:1.55;white-space:pre-line;color:#3b3b42}
+.rcp .cmt{background:#fdf1ec}.pcp .cmt{background:#eef3fd;color:#3b4150}
+.rcp .cmt b,.pcp .cmt b{display:block;font-size:11px;letter-spacing:.5px;text-transform:uppercase;margin-bottom:2px}
+.rcp .cmt b{color:#a8502f}.pcp .cmt b{color:#2a56b4}
+.rcp .cmt+.notes,.pcp .cmt+.notes{margin-top:0}
+.pl-list{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.pl-item{background:var(--bg-1);border-radius:10px;padding:10px 12px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:end}
+.pl-item label{display:flex;flex-direction:column;justify-content:flex-end;gap:3px;font-size:10.5px;color:var(--text-3);min-width:0}
+.pl-item input{width:100%;min-width:0;box-sizing:border-box;height:30px;border-radius:7px;background:var(--bg-3);text-align:center;color:var(--text);border:0;font:inherit;font-size:13px}
+.pl-item .w2{grid-column:span 2}.pl-item .w2 input{text-align:left;padding:0 10px}
+.pl-item .nmr{grid-column:1/-1;display:grid;grid-template-columns:2fr 1.4fr 30px;gap:8px;align-items:end}
+.pl-item .nmr input{text-align:left;padding:0 10px}.pl-item .nmr input.nm{font-weight:600}
+.pl-item .out{display:flex;flex-direction:column;justify-content:flex-end;font-size:10.5px;color:var(--text-3);gap:3px}
+.pl-item .out b{height:30px;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--text)}
+.pl-item .icon{width:30px;height:30px;background:transparent;border:0;color:var(--text-3)}
 /* Plastic Straws screens use blue instead of the State Express orange */
 .sheet.blue,.rc-exp.pl{--accent:#4a7fe0;--accent-2:#6f9af0}
 .sheet.blue input:focus,.sheet.blue .pl-grid input:focus{outline:none;box-shadow:0 0 0 2px rgba(74,127,224,.7)}
@@ -141,7 +159,7 @@ body.desktop .app.noside .toolbar{padding-left:84px}
 .pcp table{width:100%;border-collapse:collapse}
 .pcp th{text-align:center;font-size:11.5px;font-weight:700;color:#1f2430;padding:10px 5px;border-bottom:2px solid #dde3ee;border-top:1px solid #e8ecf3}
 .pcp th:first-child{text-align:left}.pcp th small,.pcp td small{display:block;font-weight:400;font-size:10px;color:#8a90a0;margin-top:2px}
-.pcp td{padding:20px 5px;border-bottom:1px solid #e8ecf3;font-size:14px;color:#1f2430}
+.pcp td{padding:calc(20px*var(--k,1)) 5px;border-bottom:1px solid #e8ecf3;font-size:calc(14px*max(var(--k,1),.85));color:#1f2430}
 .pcp td.nm b{font-size:17px;font-weight:700}.pcp td.nm small{font-size:11px;color:#2a56b4;font-weight:600}
 .pcp td.num{text-align:center}.pcp td.num b{font-weight:700}
 .pcp td.sz{font-size:13.5px;white-space:nowrap;text-align:center}.pcp td.sz span{color:#a0a6b4;margin:0 3px}
@@ -860,11 +878,11 @@ function setRateCard(rc){
     Object.entries(src || {}).forEach(([k, v]) => { if (/^\d+(\.\d+)?x\d+(\.\d+)?$/.test(k) && +v.price >= 0 && +v.box > 0) dst[k] = { price:+v.price, box:+v.box }; });
   }
 }
-const RC_META = { asOf:'', moq:'10 boxes' };
+const RC_META = { asOf:'', moq:'10 boxes', notes:'' };
 function loadRateCard(){
   let rc = null;
   try { rc = JSON.parse(localStorage.getItem(RC_KEY) || 'null'); } catch {}
-  Object.assign(RC_META, { asOf:'', moq:'10 boxes' }, rc?.meta || {});
+  Object.assign(RC_META, { asOf:'', moq:'10 boxes', notes:'' }, rc?.meta || {});
   setRateCard(rc && rc.plain ? rc : { plain:RATE_CARD_DEFAULT, wrap:WRAP_CARD_DEFAULT });
 }
 function saveRateCard(){ try { localStorage.setItem(RC_KEY, JSON.stringify({ plain:RATE_CARD, wrap:WRAP_CARD, meta:RC_META })); } catch {} try { navigator.storage?.persist?.(); } catch {} }
@@ -1396,6 +1414,7 @@ function rateCardSheet(){
     ${rows(WRAP_CARD, 'wrap')}<button class="link addrow" data-rc-add="wrap">+ Add size</button>
   </div>
   <div class="rc-meta"><label>Rates as of<input id="rcAsOf" value="${esc(RC_META.asOf || monthYear())}" placeholder="${esc(monthYear())}"></label><label>Minimum order<input id="rcMoq" value="${esc(RC_META.moq)}" placeholder="10 boxes"></label></div>
+  <label class="rc-notes">Notes on the rate card <small>(optional, printed at the bottom)</small><textarea id="rcNotes" rows="2" placeholder="Leave blank for none">${esc(RC_META.notes || '')}</textarea></label>
   <div class="rc-exp"><span>Make a rate card to share</span><button class="btn" data-sheet="rcpng">PNG</button><button class="btn" data-sheet="rcpdf">PDF</button></div>
   <div class="rc-exp pl"><span><b>Plastic Straws</b> rate card</span><button class="btn" data-sheet="plastic">Edit &amp; make</button></div>
   <div class="actions"><button class="btn" data-sheet="reset" style="margin-right:auto">Reset to original</button><button class="btn" data-sheet="cancel">Cancel</button><button class="btn primary" data-sheet="save">Save</button></div>`);
@@ -1425,7 +1444,7 @@ function rateCardSheet(){
     if (bad.length){ toast(`Fill in mm, inch, price and packets for: ${bad.join(', ')}`, 4500); return false; }
     delete out.plain._rows; delete out.wrap._rows;
     setRateCard(out);
-    RC_META.asOf = $('#rcAsOf').value.trim(); RC_META.moq = $('#rcMoq').value.trim();
+    RC_META.asOf = $('#rcAsOf').value.trim(); RC_META.moq = $('#rcMoq').value.trim(); RC_META.notes = $('#rcNotes').value.trim();
     saveRateCard();
     cur?.items.forEach((_, i) => updateRateHint(i));
     return true;
@@ -1459,6 +1478,7 @@ function rateCardDoc(){
   <div class="how"><div><b>Packet</b>Regular: 50 straws in a packet. Individually wrapped: ${WRAP_STRAWS} straws.</div><div><b>Box</b>Straws ship in boxes. Packets per box depend on the size.</div><div><b>Price</b>Rates are per packet. Box price = packet price × packets in a box.</div></div>
   ${sec('Paper Straws', '1 packet = 50 straws', RATE_CARD, 50)}
   ${sec('Paper Straws, Individually Wrapped', `1 packet = ${WRAP_STRAWS} wrapped straws`, WRAP_CARD, WRAP_STRAWS)}
+  ${(RC_META.notes || '').trim() ? `<div class="cmt"><b>Notes</b>${esc(RC_META.notes.trim())}</div>` : ''}
   <div class="notes"><div><b>Terms</b><br><b>All prices in ₹, excluding GST @ 18%.</b>${moq ? ` Minimum order ${esc(moq)}.` : ''}<br>Ex-factory rates. Freight not included, paid by the customer to the transport company / Porter, or self pickup.</div><div style="text-align:right;flex:none"><b>Rates may change.</b><br>Please confirm before ordering.<br>HSN 48070010</div></div>
 </div>`;
 }
@@ -1497,55 +1517,85 @@ async function exportRateCard(kind, which){
   finally { st.innerHTML = ''; }
 }
 
-/* ───────────── Plastic Straws rate card (sizes fixed; packing and rates editable, saved on this device) ───────────── */
 const PL_LOGO = 'data:image/png;base64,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';
+/* ───────────── Plastic Straws rate card (products, sizes, packing, rates and notes editable; saved on this device) ───────────── */
 const PL_DEFAULT = [
-  { id:'999', name:'999', sub:'', mm:'4.4', inch:'11', spp:200, ppj:100, rate:13.5 },
-  { id:'champ', name:'Champ', sub:'', mm:'5.8', inch:'8.5', spp:200, ppj:100, rate:15.75 },
-  { id:'jumbo', name:'Jumbo', sub:'8 mm Black', mm:'8', inch:'8.5', spp:80, ppj:125, rate:15.5 },
-  { id:'bend', name:'Bend Straw', sub:'', mm:'5', inch:'8', spp:70, ppj:300, rate:11 }];
-const PL_KEY = 'plastic-straws-ratecard-v1', PL_META = { asOf:'' };
+  { name:'999', sub:'', mm:'4.4', inch:'11', spp:200, ppj:100, rate:13.5 },
+  { name:'Champ', sub:'', mm:'5.8', inch:'8.5', spp:200, ppj:100, rate:15.75 },
+  { name:'Jumbo', sub:'8 mm Black', mm:'8', inch:'8.5', spp:80, ppj:125, rate:15.5 },
+  { name:'Bend Straw', sub:'', mm:'5', inch:'8', spp:70, ppj:300, rate:11 }];
+const PL_KEY2 = 'plastic-straws-ratecard-v2', PL_KEY1 = 'plastic-straws-ratecard-v1', PL_META = { asOf:'', notes:'' };
 let PL = [];
 function loadPlastic(){
-  let saved = null; try { saved = JSON.parse(localStorage.getItem(PL_KEY) || 'null'); } catch {}
-  PL = PL_DEFAULT.map(d => { const s = saved?.items?.find(x => x.id === d.id) || {}; return { ...d, spp:+s.spp || d.spp, ppj:+s.ppj || d.ppj, rate: s.rate != null && s.rate !== '' ? +s.rate : d.rate }; });
-  PL_META.asOf = saved?.asOf || '';
+  let v2 = null, v1 = null;
+  try { v2 = JSON.parse(localStorage.getItem(PL_KEY2) || 'null'); } catch {}
+  if (v2 && Array.isArray(v2.items)){
+    PL = v2.items.map(p => ({ name:String(p.name || ''), sub:String(p.sub || ''), mm:String(p.mm ?? ''), inch:String(p.inch ?? ''), spp:+p.spp || 0, ppj:+p.ppj || 0, rate:+p.rate || 0 }));
+    PL_META.asOf = v2.asOf || ''; PL_META.notes = v2.notes || ''; return;
+  }
+  /* earlier saves only held packing and rates, keyed by product */
+  try { v1 = JSON.parse(localStorage.getItem(PL_KEY1) || 'null'); } catch {}
+  const ids = ['999', 'champ', 'jumbo', 'bend'];
+  PL = PL_DEFAULT.map((d, i) => { const s = v1?.items?.find(x => x.id === ids[i]) || {}; return { ...d, spp:+s.spp || d.spp, ppj:+s.ppj || d.ppj, rate: s.rate != null && s.rate !== '' ? +s.rate : d.rate }; });
+  PL_META.asOf = v1?.asOf || ''; PL_META.notes = '';
 }
-function savePlastic(){ try { localStorage.setItem(PL_KEY, JSON.stringify({ items: PL.map(({ id, spp, ppj, rate }) => ({ id, spp, ppj, rate })), asOf: PL_META.asOf })); navigator.storage?.persist?.(); } catch {} }
+function savePlastic(){ try { localStorage.setItem(PL_KEY2, JSON.stringify({ items:PL, asOf:PL_META.asOf, notes:PL_META.notes })); navigator.storage?.persist?.(); } catch {} }
 loadPlastic();
 const plMoney = x => '₹' + (Math.round(x * 100) / 100).toLocaleString('en-IN', { minimumFractionDigits: Number.isInteger(Math.round(x * 100) / 100) ? 0 : 2, maximumFractionDigits: 2 });
+const plSize = p => [String(p.mm).trim() ? `${esc(String(p.mm).trim())} mm` : '', String(p.inch).trim() ? `${esc(String(p.inch).trim())} inches` : ''].filter(Boolean).join(' <span>×</span> ') || '–';
 function plasticDoc(){
-  const rows = PL.map(p => `<tr><td class="nm"><b>${esc(p.name)}</b>${p.sub ? `<small>${esc(p.sub)}</small>` : ''}</td><td class="sz">${esc(p.mm)} mm <span>×</span> ${esc(p.inch)} inches</td><td class="num">${p.spp.toLocaleString('en-IN')}<small>straws</small></td><td class="num">${p.ppj.toLocaleString('en-IN')}<small>packets</small></td><td class="num">${(p.spp * p.ppj).toLocaleString('en-IN')}<small>straws</small></td><td class="num"><b>${plMoney(p.rate)}</b><small>per packet</small></td><td class="num hl"><b>${plMoney(p.rate * p.ppj)}</b><small>per jhal</small></td></tr>`).join('');
-  return `<div class="pcp">
+  const rows = PL.map(p => `<tr><td class="nm"><b>${esc(p.name)}</b>${p.sub ? `<small>${esc(p.sub)}</small>` : ''}</td><td class="sz">${plSize(p)}</td><td class="num">${p.spp.toLocaleString('en-IN')}<small>straws</small></td><td class="num">${p.ppj.toLocaleString('en-IN')}<small>packets</small></td><td class="num">${(p.spp * p.ppj).toLocaleString('en-IN')}<small>straws</small></td><td class="num"><b>${plMoney(p.rate)}</b><small>per packet</small></td><td class="num hl"><b>${plMoney(p.rate * p.ppj)}</b><small>per jhal</small></td></tr>`).join('');
+  const notes = (PL_META.notes || '').trim();
+  return `<div class="pcp" style="--k:1">
   <div class="top"><img src="${PL_LOGO}" alt=""><div class="t"><b>PLASTIC STRAWS</b><i>for Handicraft Use &amp; Export Purposes</i><span>plasticstraws.in</span></div><div class="r"><h1>Rate Card</h1><span>Rates as of ${esc((PL_META.asOf || '').trim() || monthYear())}</span></div></div>
   <div class="pbar"></div>
   <div class="how"><div><b>Packet</b>Straws are packed in packets. The count per packet depends on the product.</div><div><b>Jhal</b>Packets ship in a jhal (bag). Packets per jhal depend on the product.</div><div><b>Price</b>Rates are per packet. Jhal rate = packet rate × packets in a jhal.</div></div>
   <h2>Plastic Straws <span class="tag">Rates per packet and per jhal</span></h2>
   <table><tr><th>Product</th><th>Size<small>diameter × length</small></th><th>Straws<small>in 1 packet</small></th><th>Packets<small>in 1 jhal</small></th><th>Straws<small>in 1 jhal</small></th><th>Packet rate<small>1 packet</small></th><th class="hl">Jhal rate<small>1 jhal</small></th></tr>${rows}</table>
+  ${notes ? `<div class="cmt"><b>Notes</b>${esc(notes)}</div>` : ''}
   <div class="notes"><div><b>Terms</b><br>Freight not included. To be paid by the customer directly to the transport company / Porter, or self pickup.</div><div style="text-align:right;flex:none"><b>Rates may change.</b><br>Please confirm before ordering.</div></div>
 </div>`;
 }
+function plItemHTML(p){
+  const f = (k, l, cls = '', mode = 'decimal') => `<label class="${cls}">${l}<input data-f="${k}" inputmode="${mode}" value="${esc(String(p[k] ?? ''))}"></label>`;
+  return `<div class="pl-item"><div class="nmr"><label>Product name<input class="nm" data-f="name" value="${esc(p.name)}" placeholder="e.g. Champ"></label><label>Detail (optional)<input data-f="sub" value="${esc(p.sub)}" placeholder="e.g. 8 mm Black"></label><button class="icon danger" data-pl-del title="Remove product" aria-label="Remove product">${ic('trash', 15)}</button></div>
+    ${f('mm', 'Diameter mm')}${f('inch', 'Length inches')}${f('spp', 'Straws / packet', '', 'numeric')}${f('ppj', 'Packets / jhal', '', 'numeric')}
+    ${f('rate', '₹ / packet', 'w2')}<div class="out w2">₹ / jhal<b data-jhal>${p.rate > 0 && p.ppj > 0 ? plMoney(p.rate * p.ppj) : '–'}</b></div></div>`;
+}
 function plasticSheet(){
-  const inp = (p, f, l) => `<input data-pl="${p.id}.${f}" inputmode="decimal" value="${esc(String(p[f]))}" aria-label="${esc(p.name)} ${l}">`;
-  openSheet(`<h2>Plastic Straws rate card</h2><p>Sizes are fixed. Change straws per packet, packets per jhal and the packet rate; the jhal rate works itself out. Saved on this device.</p>
-  <div class="pl-grid"><span class="hd">Product</span><span class="hd">Straws / packet</span><span class="hd">Packets / jhal</span><span class="hd">₹ / packet</span><span class="hd" style="text-align:center">₹ / jhal</span>
-  ${PL.map(p => `<div class="nm">${esc(p.name)}<small>${esc(p.mm)} mm × ${esc(p.inch)} in${p.sub ? ' · ' + esc(p.sub) : ''}</small></div>${inp(p, 'spp', 'straws per packet')}${inp(p, 'ppj', 'packets per jhal')}${inp(p, 'rate', 'rate per packet')}<div class="out" data-plj="${p.id}">${plMoney(p.rate * p.ppj)}</div>`).join('')}</div>
+  openSheet(`<h2>Plastic Straws rate card</h2><p>Change names, sizes, packing and rates, or add a product. The jhal rate works itself out. Saved on this device.</p>
+  <div class="pl-list" id="plList">${PL.map(plItemHTML).join('')}</div>
+  <button class="link" data-pl-add style="margin:-4px 0 12px">+ Add product</button>
   <div class="rc-meta"><label>Rates as of<input id="plAsOf" value="${esc(PL_META.asOf || monthYear())}"></label></div>
+  <label class="rc-notes">Notes on the rate card <small>(optional, printed at the bottom)</small><textarea id="plNotes" rows="2" placeholder="Leave blank for none">${esc(PL_META.notes || '')}</textarea></label>
   <div class="rc-exp"><span>Make the Plastic Straws rate card</span><button class="btn" data-sheet="plpng">PNG</button><button class="btn" data-sheet="plpdf">PDF</button></div>
   <div class="actions"><button class="btn" data-sheet="reset" style="margin-right:auto">Reset to original</button><button class="btn" data-sheet="cancel">Close</button><button class="btn primary" data-sheet="save">Save</button></div>`);
   const sh = $('#sheet'); sh.classList.add('wide', 'blue'); sh.querySelector('[data-sheet=cancel]').focus();
-  const read = () => {
-    const bad = [], out = PL.map(p => ({ ...p }));
-    sh.querySelectorAll('[data-pl]').forEach(el => { const [id, f] = el.dataset.pl.split('.'); const v = num(el.value); const p = out.find(x => x.id === id);
-      if (!(v > 0) || (f !== 'rate' && !Number.isInteger(v))) bad.push(p.name); else p[f] = v; });
-    return bad.length ? (toast(`Check the numbers for: ${[...new Set(bad)].join(', ')}`, 4000), null) : out;
+  const list = $('#plList');
+  sh.onclick = e => {
+    if (e.target.closest('[data-pl-add]')){ list.insertAdjacentHTML('beforeend', plItemHTML({ name:'', sub:'', mm:'', inch:'8', spp:'', ppj:'', rate:'' })); list.lastElementChild.querySelector('[data-f=name]').focus(); return; }
+    const d = e.target.closest('[data-pl-del]'); if (d) d.closest('.pl-item').remove();
   };
-  sh.oninput = e => { const el = e.target.closest('[data-pl]'); if (!el) return; const id = el.dataset.pl.split('.')[0];
-    const g = f => num(sh.querySelector(`[data-pl="${id}.${f}"]`).value); sh.querySelector(`[data-plj="${id}"]`).textContent = g('rate') > 0 && g('ppj') > 0 ? plMoney(g('rate') * g('ppj')) : '–'; };
-  const commit = () => { const out = read(); if (!out) return false; PL = out; PL_META.asOf = $('#plAsOf').value.trim(); savePlastic(); return true; };
+  sh.oninput = e => { const card = e.target.closest('.pl-item'); if (!card) return;
+    const g = k => num(card.querySelector(`[data-f=${k}]`).value), r = g('rate'), p = g('ppj');
+    card.querySelector('[data-jhal]').textContent = r > 0 && p > 0 ? plMoney(r * p) : '–'; };
+  const read = () => {
+    const out = [], bad = [];
+    list.querySelectorAll('.pl-item').forEach((c, i) => {
+      const v = k => c.querySelector(`[data-f=${k}]`).value.trim();
+      const p = { name:v('name'), sub:v('sub'), mm:v('mm'), inch:v('inch'), spp:num(v('spp')), ppj:num(v('ppj')), rate:num(v('rate')) };
+      if (!p.name && !p.mm && !p.inch && !v('spp') && !v('ppj') && !v('rate')) return;   /* empty new row: skip */
+      if (!p.name || !(p.spp > 0) || !(p.ppj > 0) || !(p.rate > 0) || !Number.isInteger(p.spp) || !Number.isInteger(p.ppj)) bad.push(p.name || `product ${i + 1}`);
+      else out.push(p);
+    });
+    if (bad.length){ toast(`Fill in name, straws, packets and rate for: ${bad.join(', ')}`, 4500); return null; }
+    if (!out.length){ toast('Add at least one product.', 3000); return null; }
+    return out;
+  };
+  const commit = () => { const out = read(); if (!out) return false; PL = out; PL_META.asOf = $('#plAsOf').value.trim(); PL_META.notes = $('#plNotes').value.trim(); savePlastic(); return true; };
   sh.querySelector('[data-sheet=cancel]').onclick = closeSheet;
-  sh.querySelector('[data-sheet=save]').onclick = () => { if (commit()){ closeSheet(); toast('Plastic Straws rates saved'); } };
-  sh.querySelector('[data-sheet=reset]').onclick = () => { confirmSheet('Reset Plastic Straws rates?', 'Packing and rates go back to the original list.', 'Reset', () => { try { localStorage.removeItem(PL_KEY); } catch {} loadPlastic(); toast('Plastic Straws rates reset'); }); $('#sheet').classList.add('blue'); };
+  sh.querySelector('[data-sheet=save]').onclick = () => { if (commit()){ closeSheet(); toast('Plastic Straws rate card saved'); } };
+  sh.querySelector('[data-sheet=reset]').onclick = () => { confirmSheet('Reset Plastic Straws rate card?', 'Products, sizes, packing, rates and notes go back to the original list.', 'Reset', () => { try { localStorage.removeItem(PL_KEY2); localStorage.removeItem(PL_KEY1); } catch {} loadPlastic(); toast('Plastic Straws rate card reset'); }); $('#sheet').classList.add('blue'); };
   sh.querySelectorAll('[data-sheet=plpng],[data-sheet=plpdf]').forEach(b => b.onclick = async () => { if (!commit()) return; b.disabled = true; try { await exportRateCard(b.dataset.sheet.slice(2), 'plastic'); } finally { b.disabled = false; } });
 }
 let rcSeq = 0;
