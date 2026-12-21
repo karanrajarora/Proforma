@@ -1,0 +1,59 @@
+name: Build Stock Register Mac app
+on:
+  push:
+    branches: [stock-register]
+    paths: ['stock-mac/**', '.github/workflows/build-stock-mac.yml']
+permissions:
+  contents: write
+jobs:
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Build universal app (Apple Silicon and Intel)
+        working-directory: stock-mac
+        run: |
+          npm install --no-audit --no-fund
+          npx electron-builder --mac dir --universal --publish never
+      - name: Sign ad hoc
+        run: |
+          APP="stock-mac/dist/mac-universal/Stock Register.app"
+          codesign --force --deep --sign - "$APP"
+          codesign --verify --deep --strict "$APP"
+      - name: Make DMG
+        run: |
+          mkdir -p out stage
+          ditto "stock-mac/dist/mac-universal/Stock Register.app" "stage/Stock Register.app"
+          ln -s /Applications stage/Applications
+          hdiutil create -volname "Stock Register" -srcfolder stage -ov -format UDZO out/Stock-Register.dmg
+          ls -la out
+      - name: Install from the DMG, open it and check the page loaded
+        run: |
+          MNT=$(hdiutil attach -nobrowse out/Stock-Register.dmg | grep -o '/Volumes/.*')
+          ditto "$MNT/Stock Register.app" "$RUNNER_TEMP/Stock Register.app"
+          hdiutil detach "$MNT"
+          codesign --verify --deep --strict "$RUNNER_TEMP/Stock Register.app"
+          lipo -archs "$RUNNER_TEMP/Stock Register.app/Contents/MacOS/Stock Register"
+          "$RUNNER_TEMP/Stock Register.app/Contents/MacOS/Stock Register" --remote-debugging-port=9333 > app.log 2>&1 &
+          for i in $(seq 40); do curl -sf http://127.0.0.1:9333/json > pages.json && grep -q '"title": "Stock Register"' pages.json && break; sleep 1; done
+          cat pages.json; grep -q '"title": "Stock Register"' pages.json
+          cat > check.js <<'J'
+          const [p]=JSON.parse(require('fs').readFileSync('pages.json'));const w=new WebSocket(p.webSocketDebuggerUrl);
+          const ex=`(async()=>{const s=q=>document.querySelector(q),r={};await new Promise(f=>setTimeout(f,1500));r.upload=!!s('.up button');const n=s('nav').offsetWidth;s('[data-fold]').click();r.side=n!==s('nav').offsetWidth;for(const v of['cal','avg','stock']){s('nav [data-v='+v+']').click();r[v]=s('main h1')?.innerText||s('main').innerText.slice(0,40)}s('nav [data-set]').click();r.settings=s('dialog').open;return JSON.stringify(r)})()`;
+          w.onopen=()=>w.send(JSON.stringify({id:1,method:'Runtime.evaluate',params:{expression:ex,awaitPromise:true,returnByValue:true}}));
+          w.onmessage=m=>{const v=JSON.parse(m.data).result?.result?.value;console.log('CHECK',v);const r=JSON.parse(v);process.exit(r.upload&&r.side&&r.settings?0:1)};setTimeout(()=>process.exit(2),20000);
+          J
+          node --experimental-websocket check.js
+          screencapture -x out/screen.png || true
+          pkill -f "Stock Register" || true
+      - uses: actions/upload-artifact@v4
+        with: { name: screen, path: out/screen.png, if-no-files-found: ignore }
+      - name: Publish release
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          TAG="stock-register-v${{ github.run_number }}"
+          gh release create "$TAG" out/Stock-Register.dmg --target "$GITHUB_SHA" --latest=false \
+            --title "Stock Register for Mac ($TAG)" \
+            --notes "Download Stock-Register.dmg, open it and drag Stock Register into Applications. Works fully offline; stock stays on the Mac."
