@@ -137,6 +137,10 @@ body.desktop .app.noside .toolbar{padding-left:84px}
 #wsPage{width:794px;transform-origin:top left;position:absolute;left:0;top:0;box-shadow:0 8px 30px rgba(0,0,0,.35)}
 .ws-note{text-align:center;font-size:11.5px;color:var(--text-3);margin-top:10px}
 .rcws .wv{display:none}
+#btnRateCards{color:var(--accent);font-weight:600}
+.rc-meta .my{display:flex;gap:6px}
+.rc-meta .my select{flex:1;min-width:0;height:30px;border-radius:7px;background:var(--bg-3);color:var(--text);border:0;padding:0 8px;font:inherit;font-size:13px}
+.rc-meta .my select:last-of-type{flex:.7}
 #btnRateCards{white-space:nowrap}#btnRateCards .sm{display:none}
 @media (max-width:480px){#btnRateCards .lg{display:none}#btnRateCards .sm{display:inline}}
 @media (max-width:900px){
@@ -1451,7 +1455,7 @@ function rateCardSheet(){
     <span class="hd">mm</span><span class="hd">inch</span><span class="hd">₹ / packet</span><span class="hd">packets / box</span><span></span>
     ${rows(WRAP_CARD, 'wrap')}<button class="link addrow" data-rc-add="wrap">+ Add size</button>
   </div>
-  <div class="rc-meta"><label>Rates as of<input id="rcAsOf" value="${esc(RC_META.asOf || monthYear())}" placeholder="${esc(monthYear())}"></label><label>Minimum order<input id="rcMoq" value="${esc(RC_META.moq)}" placeholder="10 boxes"></label></div>
+  <div class="rc-meta"><label>Rates as of${myPicker('rcAsOf', RC_META.asOf)}</label><label>Minimum order<input id="rcMoq" value="${esc(RC_META.moq)}" placeholder="10 boxes"></label></div>
   <label class="rc-notes">Notes on the rate card <small>(optional, printed at the bottom)</small><textarea id="rcNotes" rows="2" placeholder="Leave blank for none">${esc(RC_META.notes || '')}</textarea></label>
   <div class="rc-exp"><span>Make a rate card to share</span><button class="btn" data-sheet="rcpng">PNG</button><button class="btn" data-sheet="rcpdf">PDF</button></div>
   <div class="rc-exp pl"><span><b>Plastic Straws</b> rate card</span><button class="btn" data-sheet="plastic">Edit &amp; make</button></div>
@@ -1542,6 +1546,17 @@ function fitCard(pg){
   return r;
 }
 /* ───────────── rate cards workspace (editor + live preview) ───────────── */
+/* month + year dropdowns that write "December 2026" into a hidden field */
+function myPicker(id, val){
+  const now = new Date(), m0 = String(val || '').trim().match(/^([A-Za-z]+)\s+(\d{4})$/);
+  let mi = m0 ? MONTHS.findIndex(x => x.toLowerCase() === m0[1].toLowerCase()) : -1, y = m0 ? +m0[2] : now.getFullYear();
+  if (mi < 0){ mi = now.getMonth(); y = now.getFullYear(); }
+  const ys = []; for (let k = Math.min(y, now.getFullYear() - 1); k <= Math.max(y, now.getFullYear() + 2); k++) ys.push(k);
+  return `<span class="my"><select data-my="${id}" data-part="m" aria-label="Month">${MONTHS.map((n, i) => `<option value="${i}"${i === mi ? ' selected' : ''}>${n}</option>`).join('')}</select><select data-my="${id}" data-part="y" aria-label="Year">${ys.map(k => `<option${k === y ? ' selected' : ''}>${k}</option>`).join('')}</select><input type="hidden" id="${id}" value="${MONTHS[mi]} ${y}"></span>`;
+}
+document.addEventListener('change', e => { const sel = e.target.closest('[data-my]'); if (!sel) return;
+  const id = sel.dataset.my, box = sel.parentElement, m = box.querySelector('[data-part=m]').value, y = box.querySelector('[data-part=y]').value;
+  document.getElementById(id).value = `${MONTHS[+m]} ${y}`; if (typeof wsPreview === 'function') wsPreview(); });
 let wsTab = 'se', wsTimer = 0;
 const wsIsOpen = () => !$('#rcws').hidden;
 function rcHost(html){
@@ -1635,14 +1650,14 @@ const PL_DEFAULT = [
   { name:'999', sub:'', mm:'4.4', inch:'11', spp:200, ppj:100, rate:13.5 },
   { name:'Champ', sub:'', mm:'5.8', inch:'8.5', spp:200, ppj:100, rate:15.75 },
   { name:'Jumbo', sub:'8 mm Black', mm:'8', inch:'8.5', spp:80, ppj:125, rate:15.5 },
-  { name:'Bend Straw', sub:'', mm:'5', inch:'8', spp:70, ppj:300, rate:11 }];
+  { name:'Bend', sub:'', mm:'5', inch:'8', spp:70, ppj:300, rate:11 }];
 const PL_KEY2 = 'plastic-straws-ratecard-v2', PL_KEY1 = 'plastic-straws-ratecard-v1', PL_META = { asOf:'', notes:'' };
 let PL = [];
 function loadPlastic(){
   let v2 = null, v1 = null;
   try { v2 = JSON.parse(localStorage.getItem(PL_KEY2) || 'null'); } catch {}
   if (v2 && Array.isArray(v2.items)){
-    PL = v2.items.map(p => ({ name:String(p.name || ''), sub:String(p.sub || ''), mm:String(p.mm ?? ''), inch:String(p.inch ?? ''), spp:+p.spp || 0, ppj:+p.ppj || 0, rate:+p.rate || 0 }));
+    PL = v2.items.map(p => ({ name:String(p.name || '') === 'Bend Straw' ? 'Bend' : String(p.name || ''), sub:String(p.sub || ''), mm:String(p.mm ?? ''), inch:String(p.inch ?? ''), spp:+p.spp || 0, ppj:+p.ppj || 0, rate:+p.rate || 0 }));
     PL_META.asOf = v2.asOf || ''; PL_META.notes = v2.notes || ''; return;
   }
   /* earlier saves only held packing and rates, keyed by product */
@@ -1678,7 +1693,7 @@ function plasticSheet(){
   const sh = rcHost(`<h2>Plastic Straws rate card</h2><p>Change names, sizes, packing and rates, or add a product. The jhal rate works itself out. Saved on this device.</p>
   <div class="pl-list" id="plList">${PL.map(plItemHTML).join('')}</div>
   <button class="link" data-pl-add style="margin:-4px 0 12px">+ Add product</button>
-  <div class="rc-meta"><label>Rates as of<input id="plAsOf" value="${esc(PL_META.asOf || monthYear())}"></label></div>
+  <div class="rc-meta"><label>Rates as of${myPicker('plAsOf', PL_META.asOf)}</label></div>
   <label class="rc-notes">Notes on the rate card <small>(optional, printed at the bottom)</small><textarea id="plNotes" rows="2" placeholder="Leave blank for none">${esc(PL_META.notes || '')}</textarea></label>
   <div class="rc-exp"><span>Make the Plastic Straws rate card</span><button class="btn" data-sheet="plpng">PNG</button><button class="btn" data-sheet="plpdf">PDF</button></div>
   <div class="actions"><button class="btn" data-sheet="reset" style="margin-right:auto">Reset to original</button><button class="btn" data-sheet="cancel">Close</button><button class="btn primary" data-sheet="save">Save</button></div>`);
