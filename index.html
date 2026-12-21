@@ -1208,6 +1208,20 @@ function parseOrder(text){
   /* size shorthand: "8 into 8", "8*8", "8 X 8" all mean 8 mm × 8 inches (diameter first, then length);
      a single m, w or b right after such a size means mix, white or black: "8 into 10 m", "8x8w" */
   t = t.replace(/(\d+(?:\.\d+)?)\s*(?:into|by|\*|×)\s*(\d+(?:\.\d+)?)/g, '$1x$2');
+  /* compact size codes with a colour letter: 88w = 8x8 white, 810m = 8x10 mix, 108b = 10x8 black.
+     Diameter first, then length. When a code could split two ways, the size on the rate card wins,
+     otherwise a one-digit diameter. Without a colour letter the digits are left alone (they may be a quantity). */
+  t = t.replace(/(^|[^\d.x§])(\d{2,4})\s?([mwb])\b(?!\s*(?:m\b|mm\b))/g, (m0, pre, d, c) => {
+    const known = k => (typeof RATE_CARD !== 'undefined' && RATE_CARD[k]) || (typeof WRAP_CARD !== 'undefined' && WRAP_CARD[k]);
+    const opts = [];
+    for (const n of [1, 2]){ const a = d.slice(0, n), b = d.slice(n);
+      if (!b || b.length > 2 || /^0/.test(b) || /^0/.test(a)) continue;
+      const mm = +a, inch = +b; if (mm < 3 || mm > 14 || inch < 4 || inch > 16) continue;
+      opts.push({ k:`${mm}x${inch}`, n }); }
+    if (!opts.length) return m0;
+    const pick = opts.find(o => known(o.k)) || opts.find(o => o.n === 1) || opts[0];
+    return `${pre}${pick.k} ${c === 'm' ? 'mix' : c === 'w' ? 'white' : 'black'}`;
+  });
   t = t.replace(/(\d+(?:\.\d+)?\s*x\s*\d+(?:\.\d+)?)(?:\s*(?:inch(?:es)?|in|"))?\s*(m|w|b)\b(?!\s*(?:m\b|mm\b))/g, (m0, size, c) => `${size} ${c === 'm' ? 'mix' : c === 'w' ? 'white' : 'black'}`);
 
   /* free text that must keep its capital letters is set aside first: notes, address, a custom ex-factory line */
