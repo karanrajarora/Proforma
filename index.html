@@ -114,6 +114,38 @@ body.desktop .app.noside .toolbar{padding-left:84px}
 .rc-exp{display:flex;align-items:center;gap:8px;background:var(--bg-1);border-radius:10px;padding:8px 10px 8px 12px;margin-bottom:12px;font-size:12.5px;color:var(--text-2)}
 .rc-exp span{flex:1}
 .rc-exp.pl b{color:#7aa2f0}
+.rcp.nohow .how,.pcp.nohow .how{display:none}
+.rcp.tight td small,.pcp.tight td small{display:none}
+/* rate cards workspace: editor + live preview */
+.rcws{position:fixed;inset:0;z-index:50;background:var(--bg-0);display:flex;flex-direction:column}
+.rcws[hidden]{display:none}
+.rcws.blue{--accent:#4a7fe0;--accent-2:#6f9af0}
+.rcws.blue input:focus,.rcws.blue textarea:focus{outline:none;box-shadow:0 0 0 2px rgba(74,127,224,.7)}
+.rcws>header{flex:none;display:flex;align-items:center;gap:12px;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top));border-bottom:1px solid var(--line);background:var(--bg-1)}
+.rcws>header b{font-size:15px}
+.wseg{display:flex;background:var(--bg-2);border-radius:9px;padding:2px;gap:2px}
+.wseg button{border:0;background:transparent;height:32px;padding:0 12px;border-radius:7px;color:var(--text-2);font-weight:500;font-size:13px}
+.wseg button.on{background:var(--accent);color:#fff}
+.rcws .sp{flex:1}
+.wsb{flex:1;min-height:0;display:grid;grid-template-columns:minmax(360px,500px) 1fr}
+.ws-ed{overflow:auto;padding:16px 16px 24px;border-right:1px solid var(--line);background:var(--bg-1)}
+.ws-ed>h2{font-size:17px;margin:0 0 6px}.ws-ed>p{font-size:12.5px;color:var(--text-3);margin:0 0 12px;line-height:1.45}
+.ws-ed .rc-exp,.ws-ed [data-sheet=cancel],.ws-ed [data-sheet=save]{display:none}
+.ws-ed .actions{display:flex;margin-top:4px}
+.ws-pv{overflow:auto;padding:18px;background:var(--bg-0)}
+.ws-hold{margin:0 auto;position:relative}
+#wsPage{width:794px;transform-origin:top left;position:absolute;left:0;top:0;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+.ws-note{text-align:center;font-size:11.5px;color:var(--text-3);margin-top:10px}
+.rcws .wv{display:none}
+#btnRateCards{white-space:nowrap}#btnRateCards .sm{display:none}
+@media (max-width:480px){#btnRateCards .lg{display:none}#btnRateCards .sm{display:inline}}
+@media (max-width:900px){
+  .wsb{grid-template-columns:1fr}.ws-ed{border-right:0}
+  .rcws .wv{display:flex}
+  .rcws:not(.pv) .ws-pv{display:none}.rcws.pv .ws-ed{display:none}
+  .rcws>header{flex-wrap:wrap;row-gap:8px}.rcws>header b{display:none}
+  .ws-pv{padding:12px}
+}
 .rc-notes{display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--text-3);margin:-2px 0 10px}
 .rc-notes small{font-size:11px}
 .rc-notes textarea{width:100%;box-sizing:border-box;min-height:52px;border-radius:7px;background:var(--bg-3);color:var(--text);border:0;padding:8px 10px;font:inherit;font-size:13px;resize:vertical}
@@ -159,11 +191,11 @@ body.desktop .app.noside .toolbar{padding-left:84px}
 .pcp table{width:100%;border-collapse:collapse}
 .pcp th{text-align:center;font-size:11.5px;font-weight:700;color:#1f2430;padding:10px 5px;border-bottom:2px solid #dde3ee;border-top:1px solid #e8ecf3}
 .pcp th:first-child{text-align:left}.pcp th small,.pcp td small{display:block;font-weight:400;font-size:10px;color:#8a90a0;margin-top:2px}
-.pcp td{padding:calc(20px*var(--k,1)) 5px;border-bottom:1px solid #e8ecf3;font-size:calc(14px*max(var(--k,1),.85));color:#1f2430}
-.pcp td.nm b{font-size:17px;font-weight:700}.pcp td.nm small{font-size:11px;color:#2a56b4;font-weight:600}
+.pcp td{padding:calc(20px*var(--k,1)) 5px;border-bottom:1px solid #e8ecf3;font-size:calc(14px*var(--f,1));color:#1f2430}
+.pcp td.nm b{font-size:calc(17px*var(--f,1));font-weight:700}.pcp td.nm small{font-size:11px;color:#2a56b4;font-weight:600}
 .pcp td.num{text-align:center}.pcp td.num b{font-weight:700}
-.pcp td.sz{font-size:13.5px;white-space:nowrap;text-align:center}.pcp td.sz span{color:#a0a6b4;margin:0 3px}
-.pcp td.hl,.pcp th.hl{background:#eef3fd}.pcp td.hl b{color:#2a56b4;font-size:17px}
+.pcp td.sz{font-size:calc(13.5px*var(--f,1));white-space:nowrap;text-align:center}.pcp td.sz span{color:#a0a6b4;margin:0 3px}
+.pcp td.hl,.pcp th.hl{background:#eef3fd}.pcp td.hl b{color:#2a56b4;font-size:calc(17px*var(--f,1))}
 .pcp tr:nth-child(even) td:not(.hl){background:#fafbfd}
 .pcp .notes{margin-top:auto;border-top:1px solid #e8ecf3;padding-top:14px;display:flex;justify-content:space-between;gap:20px;font-size:10.5px;color:#6c7280;line-height:1.6}
 .pcp .notes b{color:#1f2430}
@@ -186,10 +218,10 @@ body.desktop .app.noside .toolbar{padding-left:84px}
 .rcp table{width:100%;border-collapse:collapse;margin-bottom:calc(26px*var(--k))}
 .rcp th{text-align:center;font-size:11.5px;font-weight:700;color:#26262a;padding:8px 6px;border-bottom:2px solid #e2e2e6;border-top:1px solid #ececee}
 .rcp th:first-child{text-align:left}.rcp th small,.rcp td small{display:block;font-weight:400;font-size:10px;color:#8a8a92;margin-top:1px}
-.rcp td{padding:calc(12px*var(--k)) 6px;border-bottom:1px solid #ececee;font-size:calc(13.5px*max(var(--k),.8));line-height:1.3;color:#26262a}
-.rcp td.sz{font-size:14px;white-space:nowrap}.rcp td.sz span{color:#a0a0a8;margin:0 5px}
+.rcp td{padding:calc(12px*var(--k)) 6px;border-bottom:1px solid #ececee;font-size:calc(13.5px*var(--f,1));line-height:1.3;color:#26262a}
+.rcp td.sz{font-size:calc(14px*var(--f,1));white-space:nowrap}.rcp td.sz span{color:#a0a0a8;margin:0 5px}
 .rcp td.num{text-align:center}.rcp td.num b{font-weight:700}
-.rcp td.hl,.rcp th.hl{background:#fdf1ec}.rcp td.hl b{color:#a8502f;font-size:14.5px}
+.rcp td.hl,.rcp th.hl{background:#fdf1ec}.rcp td.hl b{color:#a8502f;font-size:calc(14.5px*var(--f,1))}
 .rcp tr:nth-child(even) td:not(.hl){background:#fafafb}
 .rcp .notes{margin-top:auto;border-top:1px solid #ececee;padding-top:12px;display:flex;justify-content:space-between;gap:20px;font-size:10.5px;color:#6c6c74;line-height:1.6}
 .rcp .notes b{color:#26262a}
@@ -426,9 +458,15 @@ body{overflow:hidden}
   <nav class="bar">
     <div class="seg"><button data-view="edit" class="on">Edit</button><button data-view="preview">Preview</button></div>
     <div class="sp"></div>
+    <button class="btn" id="btnRateCards"><span class="lg">Rate cards</span><span class="sm">Rates</span></button>
     <button class="btn" data-exp="png">PNG</button>
     <button class="btn primary" data-exp="pdf">PDF</button>
   </nav>
+</div>
+<div class="rcws" id="rcws" hidden role="dialog" aria-label="Rate cards">
+  <header><b>Rate cards</b><div class="wseg" id="wsSeg"><button data-ws="se" class="on">State Express</button><button data-ws="pl">Plastic Straws</button></div><div class="sp"></div><button class="btn" id="wsClose">Close</button></header>
+  <div class="wsb"><div class="ws-ed" id="wsEd"></div><div class="ws-pv" id="wsPv"><div class="ws-hold" id="wsHold"><div id="wsPage"></div></div><div class="ws-note" id="wsNote"></div></div></div>
+  <nav class="bar"><div class="wseg wv"><button data-wv="edit" class="on">Edit</button><button data-wv="preview">Preview</button></div><div class="sp"></div><button class="btn" id="wsSave">Save</button><button class="btn" data-wx="png">PNG</button><button class="btn primary" data-wx="pdf">PDF</button></nav>
 </div>
 <div class="modal-bg" id="modalBg" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -1404,7 +1442,7 @@ function customersSheet(){
 function rateCardSheet(){
   const rows = (card, kind) => Object.entries(card).sort((a, b) => { const [m1, i1] = a[0].split('x').map(Number), [m2, i2] = b[0].split('x').map(Number); return m1 - m2 || i1 - i2; })
     .map(([k, v]) => rcRow(kind, ...k.split('x'), v.price, v.box)).join('');
-  openSheet(`<h2>Rate card</h2><p>Prices fill in automatically when you pick a size. Saved on this device. Invoices you already made keep their prices.</p>
+  const sh = rcHost(`<h2>Rate card</h2><p>Prices fill in automatically when you pick a size. Saved on this device. Invoices you already made keep their prices.</p>
   <div class="rc-grid" id="rcGrid">
     <div class="ttl">Paper straws <small>· 1 packet = 50 straws</small></div>
     <span class="hd">mm</span><span class="hd">inch</span><span class="hd">₹ / packet</span><span class="hd">packets / box</span><span></span>
@@ -1418,7 +1456,7 @@ function rateCardSheet(){
   <div class="rc-exp"><span>Make a rate card to share</span><button class="btn" data-sheet="rcpng">PNG</button><button class="btn" data-sheet="rcpdf">PDF</button></div>
   <div class="rc-exp pl"><span><b>Plastic Straws</b> rate card</span><button class="btn" data-sheet="plastic">Edit &amp; make</button></div>
   <div class="actions"><button class="btn" data-sheet="reset" style="margin-right:auto">Reset to original</button><button class="btn" data-sheet="cancel">Cancel</button><button class="btn primary" data-sheet="save">Save</button></div>`);
-  const sh = $('#sheet'); sh.classList.add('wide'); sh.querySelector('[data-sheet=cancel]').focus();
+  sh.classList.add('wide');
   sh.onclick = e => {
     const add = e.target.closest('[data-rc-add]'), del = e.target.closest('[data-rc-del]');
     if (add){ add.insertAdjacentHTML('beforebegin', rcRow(add.dataset.rcAdd, '', '8', '', '')); add.previousElementSibling.previousElementSibling.previousElementSibling.previousElementSibling.previousElementSibling.focus(); }
@@ -1427,9 +1465,9 @@ function rateCardSheet(){
   sh.querySelector('[data-sheet=cancel]').onclick = () => { sh.classList.remove('wide'); sh.onclick = null; closeSheet(); };
   sh.querySelector('[data-sheet=reset]').onclick = () => confirmSheet('Reset the rate card?', 'All sizes and prices go back to the original list.', 'Reset', () => {
     try { localStorage.removeItem(RC_KEY); } catch {}
-    loadRateCard(); cur?.items.forEach((_, i) => updateRateHint(i)); toast('Rate card reset');
+    loadRateCard(); cur?.items.forEach((_, i) => updateRateHint(i)); toast('Rate card reset'); wsShow('se');
   });
-  const commit = () => {
+  const collect = silent => {
     const out = { plain:{}, wrap:{} }, bad = [];
     sh.querySelectorAll('[data-rc]').forEach(el => {
       const [kind, f] = el.dataset.rc.split('.'), row = +el.dataset.row;
@@ -1441,10 +1479,18 @@ function rateCardSheet(){
       if (!(mm > 0 && inch > 0 && box > 0) || r.price === '') { bad.push(`${r.mm || '?'} × ${r.inch || '?'}`); continue; }
       out[kind][`${+mm}x${+inch}`] = { price, box };
     }
-    if (bad.length){ toast(`Fill in mm, inch, price and packets for: ${bad.join(', ')}`, 4500); return false; }
+    if (bad.length && !silent){ toast(`Fill in mm, inch, price and packets for: ${bad.join(', ')}`, 4500); return null; }
     delete out.plain._rows; delete out.wrap._rows;
-    setRateCard(out);
-    RC_META.asOf = $('#rcAsOf').value.trim(); RC_META.moq = $('#rcMoq').value.trim(); RC_META.notes = $('#rcNotes').value.trim();
+    return { out, meta:{ asOf:$('#rcAsOf').value.trim(), moq:$('#rcMoq').value.trim(), notes:$('#rcNotes').value.trim() } };
+  };
+  sh._draft = () => {
+    const c = collect(true), bk = { plain:{ ...RATE_CARD }, wrap:{ ...WRAP_CARD } }, bm = { ...RC_META };
+    setRateCard(c.out); Object.assign(RC_META, c.meta);
+    const html = rateCardDoc(); setRateCard(bk); Object.assign(RC_META, bm); return html;
+  };
+  const commit = () => {
+    const c = collect(); if (!c) return false;
+    setRateCard(c.out); Object.assign(RC_META, c.meta);
     saveRateCard();
     cur?.items.forEach((_, i) => updateRateHint(i));
     return true;
@@ -1454,6 +1500,7 @@ function rateCardSheet(){
     sh.classList.remove('wide'); sh.onclick = null; closeSheet();
     toast('Rate card saved. New items use these prices.');
   };
+  sh._commit = commit;
   sh.querySelector('[data-sheet=plastic]').onclick = () => { if (!commit()) return; sh.classList.remove('wide'); plasticSheet(); };
   sh.querySelectorAll('[data-sheet=rcpng],[data-sheet=rcpdf]').forEach(b => b.onclick = async () => {
     if (!commit()) return;
@@ -1482,6 +1529,72 @@ function rateCardDoc(){
   <div class="notes"><div><b>Terms</b><br><b>All prices in ₹, excluding GST @ 18%.</b>${moq ? ` Minimum order ${esc(moq)}.` : ''}<br>Ex-factory rates. Freight not included, paid by the customer to the transport company / Porter, or self pickup.</div><div style="text-align:right;flex:none"><b>Rates may change.</b><br>Please confirm before ordering.<br>HSN 48070010</div></div>
 </div>`;
 }
+function fitCard(pg){
+  pg.classList.remove('nohow', 'tight'); pg.style.setProperty('--k', 1); pg.style.setProperty('--f', 1); pg.style.height = '';
+  const over = () => pg.scrollHeight > 1124;
+  const r = { how:true, k:1, f:1 };
+  if (!over()) return r;
+  pg.classList.add('nohow'); r.how = false; if (!over()) return r;
+  for (let k = 1; over() && k > .25; ){ k = Math.round((k - .05) * 100) / 100; pg.style.setProperty('--k', k); r.k = k; }
+  if (over()){ pg.classList.add('tight'); r.tight = true; }
+  for (let f = 1; over() && f > .6; ){ f = Math.round((f - .03) * 100) / 100; pg.style.setProperty('--f', f); r.f = f; }
+  if (over()) pg.style.height = pg.scrollHeight + 'px';
+  return r;
+}
+/* ───────────── rate cards workspace (editor + live preview) ───────────── */
+let wsTab = 'se', wsTimer = 0;
+const wsIsOpen = () => !$('#rcws').hidden;
+function rcHost(html){
+  if (!wsIsOpen()){ openSheet(html); return $('#sheet'); }
+  const ed = $('#wsEd'); ed.className = 'ws-ed'; ed.onclick = null; ed.oninput = null; ed._draft = ed._commit = null;
+  ed.innerHTML = html; return ed;
+}
+function wsOpen(tab){ $('#rcws').hidden = false; document.body.style.overflow = 'hidden'; wsShow(tab || wsTab); }
+function wsShow(tab){
+  if (!wsIsOpen()) return;
+  wsTab = tab; $('#rcws').classList.toggle('blue', tab === 'pl');
+  document.querySelectorAll('#wsSeg [data-ws]').forEach(b => b.classList.toggle('on', b.dataset.ws === tab));
+  if (tab === 'pl') plasticSheet(); else rateCardSheet();
+  $('#wsEd').scrollTop = 0; wsPreview();
+}
+function wsPreview(){
+  clearTimeout(wsTimer);
+  wsTimer = setTimeout(() => {
+    const ed = $('#wsEd'), page = $('#wsPage'); if (!ed._draft) return;
+    let html; try { html = ed._draft(); } catch { return; }
+    page.innerHTML = html; const pg = page.firstElementChild; if (!pg) return;
+    const r = fitCard(pg);
+    $('#wsNote').textContent = r.f < 1 ? 'Very long list: explainer boxes and small labels hidden, text a little smaller to keep one page.'
+      : r.tight ? 'Long list: explainer boxes and the small grey labels under numbers are hidden to keep one page. Text size is unchanged.'
+      : !r.how ? 'Long list: the three explainer boxes are hidden to keep everything on one page. Text size is unchanged.' : 'One A4 page';
+    wsScale();
+  }, 120);
+}
+function wsScale(){
+  const pv = $('#wsPv'), hold = $('#wsHold'), page = $('#wsPage'), pg = page.firstElementChild; if (!pg) return;
+  const w = Math.min(794, pv.clientWidth - 36), sc = Math.max(.2, w / 794), H = Math.max(1123, pg.offsetHeight);
+  page.style.transform = `scale(${sc})`; hold.style.width = (794 * sc) + 'px'; hold.style.height = (H * sc) + 'px';
+}
+function wsClose(){
+  const ed = $('#wsEd');
+  const done = () => { $('#rcws').hidden = true; document.body.style.overflow = ''; ed.innerHTML = ''; $('#wsPage').innerHTML = ''; };
+  if (ed._commit && ed._commit()) return done();
+  confirmSheet('Close without saving?', 'Some rows are not filled in completely. Close anyway and lose the unsaved changes?', 'Close', done);
+}
+function wsInit(){
+  $('#btnRateCards').addEventListener('click', () => wsOpen('se'));
+  $('#wsClose').addEventListener('click', wsClose);
+  $('#wsSeg').addEventListener('click', e => { const b = e.target.closest('[data-ws]'); if (!b || b.dataset.ws === wsTab) return; const ed = $('#wsEd'); if (ed._commit && !ed._commit()) return; wsShow(b.dataset.ws); });
+  $('#rcws').querySelector('.wv').addEventListener('click', e => { const b = e.target.closest('[data-wv]'); if (!b) return;
+    $('#rcws').classList.toggle('pv', b.dataset.wv === 'preview'); $('#rcws').querySelectorAll('[data-wv]').forEach(x => x.classList.toggle('on', x === b)); wsScale(); });
+  $('#wsSave').addEventListener('click', () => { const ed = $('#wsEd'); if (ed._commit && ed._commit()){ toast(wsTab === 'pl' ? 'Plastic Straws rate card saved' : 'Rate card saved. New items use these prices.'); wsPreview(); } });
+  $('#rcws').querySelectorAll('[data-wx]').forEach(b => b.addEventListener('click', () => { $('#wsEd').querySelector(`[data-sheet=${(wsTab === 'pl' ? 'pl' : 'rc') + b.dataset.wx}]`)?.click(); }));
+  const ed = $('#wsEd');
+  ed.addEventListener('input', wsPreview);
+  ed.addEventListener('click', () => setTimeout(wsPreview, 0));
+  window.addEventListener('resize', () => { if (wsIsOpen()) wsScale(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && wsIsOpen() && $('#modalBg').hidden) wsClose(); });
+}
 async function exportRateCard(kind, which){
   const plastic = which === 'plastic';
   const st = $('#stage'); st.innerHTML = plastic ? plasticDoc() : rateCardDoc();
@@ -1489,8 +1602,7 @@ async function exportRateCard(kind, which){
   try {
     await document.fonts.ready;
     /* many sizes: tighten rows until it fits one A4 page */
-    for (let k = 1; pg.scrollHeight > 1123 && k > .2; k -= .05) pg.style.setProperty('--k', k.toFixed(2));
-    if (pg.scrollHeight > 1123) pg.style.height = pg.scrollHeight + 'px';
+    fitCard(pg);
     const H = Math.max(1123, pg.offsetHeight);
     toast('Preparing rate card…', 60000);
     const canvas = await html2canvas(pg, { scale: isTouch() ? 2.5 : 3, backgroundColor:'#ffffff', useCORS:true, logging:false, width:794, height:H });
@@ -1563,14 +1675,14 @@ function plItemHTML(p){
     ${f('rate', '₹ / packet', 'w2')}<div class="out w2">₹ / jhal<b data-jhal>${p.rate > 0 && p.ppj > 0 ? plMoney(p.rate * p.ppj) : '–'}</b></div></div>`;
 }
 function plasticSheet(){
-  openSheet(`<h2>Plastic Straws rate card</h2><p>Change names, sizes, packing and rates, or add a product. The jhal rate works itself out. Saved on this device.</p>
+  const sh = rcHost(`<h2>Plastic Straws rate card</h2><p>Change names, sizes, packing and rates, or add a product. The jhal rate works itself out. Saved on this device.</p>
   <div class="pl-list" id="plList">${PL.map(plItemHTML).join('')}</div>
   <button class="link" data-pl-add style="margin:-4px 0 12px">+ Add product</button>
   <div class="rc-meta"><label>Rates as of<input id="plAsOf" value="${esc(PL_META.asOf || monthYear())}"></label></div>
   <label class="rc-notes">Notes on the rate card <small>(optional, printed at the bottom)</small><textarea id="plNotes" rows="2" placeholder="Leave blank for none">${esc(PL_META.notes || '')}</textarea></label>
   <div class="rc-exp"><span>Make the Plastic Straws rate card</span><button class="btn" data-sheet="plpng">PNG</button><button class="btn" data-sheet="plpdf">PDF</button></div>
   <div class="actions"><button class="btn" data-sheet="reset" style="margin-right:auto">Reset to original</button><button class="btn" data-sheet="cancel">Close</button><button class="btn primary" data-sheet="save">Save</button></div>`);
-  const sh = $('#sheet'); sh.classList.add('wide', 'blue'); sh.querySelector('[data-sheet=cancel]').focus();
+  sh.classList.add('wide', 'blue');
   const list = $('#plList');
   sh.onclick = e => {
     if (e.target.closest('[data-pl-add]')){ list.insertAdjacentHTML('beforeend', plItemHTML({ name:'', sub:'', mm:'', inch:'8', spp:'', ppj:'', rate:'' })); list.lastElementChild.querySelector('[data-f=name]').focus(); return; }
@@ -1579,7 +1691,7 @@ function plasticSheet(){
   sh.oninput = e => { const card = e.target.closest('.pl-item'); if (!card) return;
     const g = k => num(card.querySelector(`[data-f=${k}]`).value), r = g('rate'), p = g('ppj');
     card.querySelector('[data-jhal]').textContent = r > 0 && p > 0 ? plMoney(r * p) : '–'; };
-  const read = () => {
+  const read = silent => {
     const out = [], bad = [];
     list.querySelectorAll('.pl-item').forEach((c, i) => {
       const v = k => c.querySelector(`[data-f=${k}]`).value.trim();
@@ -1588,14 +1700,17 @@ function plasticSheet(){
       if (!p.name || !(p.spp > 0) || !(p.ppj > 0) || !(p.rate > 0) || !Number.isInteger(p.spp) || !Number.isInteger(p.ppj)) bad.push(p.name || `product ${i + 1}`);
       else out.push(p);
     });
+    if (silent) return out;
     if (bad.length){ toast(`Fill in name, straws, packets and rate for: ${bad.join(', ')}`, 4500); return null; }
     if (!out.length){ toast('Add at least one product.', 3000); return null; }
     return out;
   };
   const commit = () => { const out = read(); if (!out) return false; PL = out; PL_META.asOf = $('#plAsOf').value.trim(); PL_META.notes = $('#plNotes').value.trim(); savePlastic(); return true; };
+  sh._commit = commit;
+  sh._draft = () => { const bk = PL, bm = { ...PL_META }; PL = read(true); PL_META.asOf = $('#plAsOf').value.trim(); PL_META.notes = $('#plNotes').value.trim(); const html = plasticDoc(); PL = bk; Object.assign(PL_META, bm); return html; };
   sh.querySelector('[data-sheet=cancel]').onclick = closeSheet;
   sh.querySelector('[data-sheet=save]').onclick = () => { if (commit()){ closeSheet(); toast('Plastic Straws rate card saved'); } };
-  sh.querySelector('[data-sheet=reset]').onclick = () => { confirmSheet('Reset Plastic Straws rate card?', 'Products, sizes, packing, rates and notes go back to the original list.', 'Reset', () => { try { localStorage.removeItem(PL_KEY2); localStorage.removeItem(PL_KEY1); } catch {} loadPlastic(); toast('Plastic Straws rate card reset'); }); $('#sheet').classList.add('blue'); };
+  sh.querySelector('[data-sheet=reset]').onclick = () => { confirmSheet('Reset Plastic Straws rate card?', 'Products, sizes, packing, rates and notes go back to the original list.', 'Reset', () => { try { localStorage.removeItem(PL_KEY2); localStorage.removeItem(PL_KEY1); } catch {} loadPlastic(); toast('Plastic Straws rate card reset'); wsShow('pl'); }); $('#sheet').classList.add('blue'); };
   sh.querySelectorAll('[data-sheet=plpng],[data-sheet=plpdf]').forEach(b => b.onclick = async () => { if (!commit()) return; b.disabled = true; try { await exportRateCard(b.dataset.sheet.slice(2), 'plastic'); } finally { b.disabled = false; } });
 }
 let rcSeq = 0;
@@ -1846,7 +1961,7 @@ function onAct(e){
   const b = e.target.closest('[data-act]'); if (!b || !cur) return;
   const a = b.dataset.act;
   if (a === 'tint'){ cur.tint = b.dataset.v; db.tint = b.dataset.v; document.querySelectorAll('.sw').forEach(x => x.classList.toggle('on', x === b)); touchEdit(); }
-  if (a === 'ratecard'){ rateCardSheet(); return; }
+  if (a === 'ratecard'){ wsOpen('se'); return; }
   if (a === 'customers'){ customersSheet(); return; }
   if (a === 'qf-fill'){ qfFill(); return; }
   if (a === 'qf-undo'){ qfUndo(); return; }
@@ -2014,6 +2129,7 @@ function setView(v){ $('#lite').classList.toggle('view-preview', v === 'preview'
   form.addEventListener('keydown', e => { if (e.target.id === 'qf-text' && e.key === 'Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); qfFill(); } });
   document.querySelectorAll('.seg').forEach(seg => seg.addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) setView(b.dataset.view); }));
   document.querySelectorAll('[data-exp]').forEach(b => b.addEventListener('click', () => exportAs(b.dataset.exp)));
+  wsInit();
   $('#btnNew').onclick = newInvoice;
   $('#modalBg').addEventListener('mousedown', e => { if (e.target.id === 'modalBg') closeSheet(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#modalBg').hidden) closeSheet(); });
