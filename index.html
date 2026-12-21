@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon-v5.png">
 <link rel="icon" type="image/png" href="icon-192-v5.png">
-<meta name="theme-color" content="#1c1c1e">
+<meta name="theme-color" content="#1c1c1e" id="themeColor">
+<script>try{if(localStorage.getItem("proforma-theme")==="light"){document.documentElement.classList.add("light");document.getElementById("themeColor").content="#f4f4f7";}}catch(e){}</script>
 <meta name="robots" content="noindex,nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -33,6 +34,25 @@
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro","Helvetica Neue",system-ui,sans-serif;
   color-scheme:dark;
 }
+:root.light{
+  --bg-0:#e9e9ee; --bg-1:#f4f4f7; --bg-2:#ffffff; --bg-3:#e7e7ec;
+  --line:rgba(0,0,0,.08); --line-2:rgba(0,0,0,.14);
+  --text:#1c1c1e; --text-2:#5b5b62; --text-3:#8a8a91;
+  --accent:#c9663f; --accent-2:#b5562f;
+  color-scheme:light;
+}
+:root.light ::-webkit-scrollbar-thumb{background:rgba(0,0,0,.18)}
+:root.light .row:focus-within{background:rgba(0,0,0,.03)}
+:root.light .toast{background:rgba(255,255,255,.97);color:#1c1c1e;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+:root.light .sw{box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+:root.light .paper-wrap .page{box-shadow:0 10px 30px rgba(0,0,0,.14)}
+:root.light .modal-bg{background:rgba(0,0,0,.28)}
+:root.light .rc-exp.pl b{color:#2a56b4}
+:root.light .rcws.blue,:root.light .rc-exp.pl,:root.light .sheet.blue{--accent:#3d6fd6;--accent-2:#2a56b4}
+.theme-btn{width:36px;padding:0;display:inline-flex;align-items:center;justify-content:center}
+.theme-btn svg{width:18px;height:18px}
+.theme-btn .sun{display:none}:root.light .theme-btn .sun{display:block}:root.light .theme-btn .moon{display:none}
+
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{height:100%;margin:0}
@@ -86,6 +106,15 @@ body.desktop .app.noside .toolbar{padding-left:84px}
 .row.sub .lbl{color:var(--text-2)}
 .row .val{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--text)}
 .row.strong .val,.row.strong .lbl{font-weight:600;color:var(--text)}
+
+.fold-head{width:100%;display:flex;align-items:center;gap:10px;min-height:44px;padding:0 14px;border:0;border-top:1px solid var(--line);background:transparent;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.card>.fold-head:first-child{border-top:0}
+.fold-head .lbl{flex:none;color:var(--text)}
+.fold-head .fs{flex:1;min-width:0;text-align:right;color:var(--text-2);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fold-head .fs .warn{color:#ffb340}
+.fold-head svg{flex:none;color:var(--text-3);transition:transform .15s}
+.fold-head[aria-expanded=true] svg{transform:rotate(90deg)}
+.fold[hidden]{display:none}
 .hint{padding:8px 14px 10px;font-size:11.5px;color:var(--text-3);border-top:1px solid var(--line)}
 .hint.ok{color:var(--accent)}
 .item-head{display:flex;align-items:center;gap:6px;padding:4px 6px 4px 14px;min-height:46px}
@@ -359,6 +388,18 @@ body{overflow:hidden}
 .pane{min-width:0;min-height:0}
 .form{overflow:auto;padding:16px 16px 28px;border-right:1px solid var(--line);-webkit-overflow-scrolling:touch}
 .prev{background:var(--bg-0);display:flex;flex-direction:column}
+
+.zoomv{position:fixed;inset:0;z-index:55;background:var(--bg-0);display:flex;flex-direction:column}
+.zoomv[hidden]{display:none}
+.zv-top{flex:none;display:flex;align-items:center;gap:8px;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top));border-bottom:1px solid var(--line);background:var(--bg-1)}
+.zv-top .btn{min-width:44px}
+.zv-top .sp{flex:1}
+.zv-top .pct{font-size:12px;color:var(--text-3);min-width:40px;text-align:center}
+.zv-scroll{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:14px;touch-action:pan-x pan-y}
+.zv-hold{position:relative;margin:0 auto}
+.zv-hold .doc{position:absolute;left:0;top:0;transform-origin:0 0;--gap:22px}
+.zv-hold .page{box-shadow:0 10px 30px rgba(0,0,0,.35)}
+@media (max-width:900px){ .paper-wrap{cursor:zoom-in} }
 .pv-scroll{flex:1;overflow:auto;padding:16px 12px 28px;display:flex;justify-content:center;align-items:flex-start}
 .paper-wrap{flex:none}
 /* ── invoice look v2 (matches the rate card) ── */
@@ -456,7 +497,7 @@ body{overflow:hidden}
 </head>
 <body>
 <div class="lite" id="lite">
-  <header class="top"><div class="ttl">Proforma Invoice</div><div class="sp"></div><button class="btn" id="btnNew">New</button></header>
+  <header class="top"><div class="ttl">Proforma Invoice</div><div class="sp"></div><button class="btn theme-btn" id="btnTheme" aria-label="Switch light or dark mode" title="Light / dark mode"><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg></button><button class="btn" id="btnNew">New</button></header>
   <div class="cols">
     <main class="pane form" id="form"></main>
     <section class="pane prev" id="preview"><div class="pv-scroll" id="pvScroll"><div class="paper-wrap" id="paperWrap"></div></div></section>
@@ -473,6 +514,10 @@ body{overflow:hidden}
   <header><b>Rate cards</b><div class="wseg" id="wsSeg"><button data-ws="se" class="on">State Express</button><button data-ws="pl">Plastic Straws</button></div><div class="sp"></div><button class="btn" id="wsClose">Close</button></header>
   <div class="wsb"><div class="ws-ed" id="wsEd"></div><div class="ws-pv" id="wsPv"><div class="ws-hold" id="wsHold"><div id="wsPage"></div></div><div class="ws-note" id="wsNote"></div></div></div>
   <nav class="bar"><div class="wseg wv"><button data-wv="edit" class="on">Edit</button><button data-wv="preview">Preview</button></div><div class="sp"></div><button class="btn" id="wsSave">Save</button><button class="btn" data-wx="png">PNG</button><button class="btn primary" data-wx="pdf">PDF</button></nav>
+</div>
+<div class="zoomv" id="zoomV" hidden role="dialog" aria-label="Invoice preview">
+  <div class="zv-top"><button class="btn" id="zvOut" aria-label="Zoom out">−</button><span class="pct" id="zvPct"></span><button class="btn" id="zvIn" aria-label="Zoom in">+</button><button class="btn" id="zvFit">Fit</button><div class="sp"></div><button class="btn primary" id="zvClose">Done</button></div>
+  <div class="zv-scroll" id="zvScroll"><div class="zv-hold" id="zvHold"></div></div>
 </div>
 <div class="modal-bg" id="modalBg" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -1408,7 +1453,7 @@ function qfHTML(){
   }
   return `<section class="group"><h3>Quick fill</h3><div class="card">
     <div class="row full ta"><textarea id="qf-text" rows="4" spellcheck="false" placeholder="Type or dictate. Example: 5 boxes of 8 mm 8 inch mix, 3 boxes of 6 mm 8 inch white, for Sharma Traders, round off">${esc(qf.text)}</textarea></div>
-    <div class="qf-bar"><span>Press Enter or tap Fill invoice · “general” uses the standard defaults</span><button class="btn primary" data-act="qf-fill">Fill invoice</button></div>${res}
+    <div class="qf-bar"><span>One item per line is fine · tap Fill invoice when done · “general” uses the standard defaults</span><button class="btn primary" data-act="qf-fill">Fill invoice</button></div>${res}
   </div></section>`;
 }
 
@@ -1823,6 +1868,21 @@ function v2Fit(doc){
   return k;
 }
 /* ───────────── editor ───────────── */
+const FOLD = new Set();
+function foldSummaries(c){
+  const set = (k, h) => { const el = document.getElementById('fs-' + k); if (el) el.innerHTML = h; };
+  const tn = (cur.taxName || '').trim() || 'Tax';
+  set('tax', esc(`${cur.gst ? `${tn} ${fmtRate(c.rate)}%` : 'No tax'} · ${cur.roundOff ? 'round off' : 'no round off'}`));
+  const a = shown(cur.advance), d = shown(cur.dispatch), parts = [];
+  if (a) parts.push(`${a}% advance`); if (d) parts.push(`${d}% before dispatch`);
+  const del = cur.delivery === 'none' ? '' : cur.delivery === 'custom' ? (shown(cur.deliveryText) ? `${shown(cur.deliveryText)} days` : '') : (cur.delivery || '').replace(/ working days$/, ' days');
+  if (del) parts.push(/days?$/.test(del) ? del : del + ' days');
+  const both = String(cur.advance).trim() && String(cur.dispatch).trim(), sum = num(cur.advance) + num(cur.dispatch);
+  set('pay', esc(parts.join(' · ') || 'None') + (both && Math.abs(sum - 100) > .001 ? ` <span class="warn">· adds up to ${+sum.toFixed(2)}%</span>` : ''));
+  cur.items.forEach((it, i) => { if (it.kind === 'other') return;
+    const h = String(it.hsn ?? HSN_DEFAULT).trim(), bp = shown(it.boxPkt), ps = shown(it.pktStraws);
+    set('it' + i, esc([ps ? `${ps}/pkt` : '', bp ? `${bp} pkt/box` : '', h ? `HSN ${h}` : ''].filter(Boolean).join(' · ') || '–')); });
+}
 function itemCard(it, i, n){
   const straw = it.kind !== 'other', otherCol = it.colour === 'Other';
   return `<div class="card item" data-item="${i}">
@@ -1834,9 +1894,10 @@ function itemCard(it, i, n){
     <div class="row"><span class="lbl">Size</span><span class="inline"><input class="sm" data-i="${i}" data-f="mm" inputmode="decimal" placeholder="–" value="${esc(it.mm)}" aria-label="Millimetres" autocomplete="off"><em>mm</em><em>×</em><input class="sm" data-i="${i}" data-f="inch" inputmode="decimal" placeholder="–" value="${esc(it.inch)}" aria-label="Inches" autocomplete="off"><em>inches</em></span></div>
     <div class="hint ok" id="rate-${i}" hidden></div>
     <div class="row"><span class="lbl">Colour</span><span class="inline"><input class="txt" data-i="${i}" data-f="colourOther" placeholder="Colour name" value="${esc(it.colourOther)}" aria-label="Colour name" ${otherCol ? '' : 'hidden'} autocomplete="off"><select data-i="${i}" data-f="colour" aria-label="Colour">${COLOURS.map(c => `<option${c === it.colour ? ' selected' : ''}>${c}</option>`).join('')}</select></span></div>
+    ${(() => { const k = 'it' + i; return `<button class="fold-head" data-act="fold" data-k="${k}" aria-expanded="${FOLD.has(k)}"><span class="lbl">Packing &amp; HSN</span><span class="fs" id="fs-${k}"></span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button><div class="fold" id="fold-${k}" ${FOLD.has(k) ? '' : 'hidden'}>`; })()}
     <div class="row"><label for="h${i}">HSN code</label><input id="h${i}" data-i="${i}" data-f="hsn" inputmode="numeric" placeholder="None" value="${esc(it.hsn ?? HSN_DEFAULT)}" autocomplete="off"></div>
     <div class="row"><span class="lbl">Packet</span><span class="inline"><em>1 packet =</em><input class="sm" data-i="${i}" data-f="pktStraws" inputmode="numeric" placeholder="–" value="${esc(it.pktStraws)}" aria-label="Straws per packet" autocomplete="off"><em>straws</em></span></div>
-    <div class="row"><span class="lbl">Box</span><span class="inline"><em>1 box =</em><input class="sm" data-i="${i}" data-f="boxPkt" inputmode="numeric" placeholder="–" value="${esc(it.boxPkt)}" aria-label="Packets per box" autocomplete="off"><em>packets</em></span></div>
+    <div class="row"><span class="lbl">Box</span><span class="inline"><em>1 box =</em><input class="sm" data-i="${i}" data-f="boxPkt" inputmode="numeric" placeholder="–" value="${esc(it.boxPkt)}" aria-label="Packets per box" autocomplete="off"><em>packets</em></span></div></div>
     <div class="row"><span class="lbl">Boxes</span><span class="inline"><em id="bxn-${i}"></em><input class="sm" data-i="${i}" data-f="boxes" inputmode="decimal" placeholder="–" value="${esc(it.boxes)}" aria-label="Number of boxes ordered" autocomplete="off"><em>boxes</em></span></div>
     <div class="hint">Boxes are not printed. They only work out Quantity in packets.</div>` : ''}
     <div class="row" data-taxrow><label for="tx${i}" class="lbl txl" style="width:auto">Charge tax</label><span class="switch"><input id="tx${i}" type="checkbox" data-i="${i}" data-f="taxed" ${it.taxed !== false ? 'checked' : ''}><i></i></span></div>
@@ -1879,22 +1940,24 @@ function renderForm(){
   <section class="group"><h3>Items<button class="link h3-act" data-act="ratecard">Rate card</button></h3><div id="items"></div>
     <div class="adds"><button class="add" data-act="add-item" data-kind="straw">${ic('plus',15)}Paper straw</button><button class="add" data-act="add-item" data-kind="other">${ic('plus',15)}Other item</button></div></section>
   <section class="group"><h3>Total</h3><div class="card">
+    <button class="fold-head" data-act="fold" data-k="tax" aria-expanded="${FOLD.has('tax')}"><span class="lbl">Tax &amp; rounding</span><span class="fs" id="fs-tax"></span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button><div class="fold" id="fold-tax" ${FOLD.has('tax') ? '' : 'hidden'}>
     <div class="row"><label for="f-gst" style="width:auto">Add tax</label><span class="switch"><input id="f-gst" type="checkbox" data-f="gst" ${v.gst ? 'checked' : ''}><i></i></span></div>
     <div class="row sub" id="rowTaxName"><label for="f-taxname" class="lbl" style="color:var(--text-2)">Tax name</label><input id="f-taxname" data-f="taxName" value="${esc(v.taxName)}" placeholder="GST" autocomplete="off"></div>
     <div class="row sub" id="rowTaxRate"><label for="f-taxrate" class="lbl" style="color:var(--text-2)">Tax rate</label><span class="inline"><input class="sm" id="f-taxrate" data-f="taxRate" inputmode="decimal" placeholder="18" value="${esc(v.taxRate)}" autocomplete="off"><em>%</em></span></div>
     <div class="row sub" id="rowSub"><span class="lbl">Subtotal</span><span class="val" id="t-sub"></span></div>
     <div class="row sub" id="rowGst"><span class="lbl" id="t-taxlbl">GST</span><span class="val" id="t-gst"></span></div>
-    <div class="row"><label for="f-round" style="width:auto">Round off to next whole rupee</label><span class="switch"><input id="f-round" type="checkbox" data-f="roundOff" ${v.roundOff ? 'checked' : ''}><i></i></span></div>
+    <div class="row"><label for="f-round" style="width:auto">Round off to next whole rupee</label><span class="switch"><input id="f-round" type="checkbox" data-f="roundOff" ${v.roundOff ? 'checked' : ''}><i></i></span></div></div>
     <div class="row sub" id="rowRound"><span class="lbl">Round-off amount</span><span class="val" id="t-round"></span></div>
     <div class="row sub strong"><span class="lbl">Amount due</span><span class="val" id="t-total"></span></div>
   </div></section>
-  <section class="group"><h3>Payment instruction (page 1)</h3><div class="card">
+  <section class="group"><h3>Payment instruction</h3><div class="card">
+    <button class="fold-head" data-act="fold" data-k="pay" aria-expanded="${FOLD.has('pay')}"><span class="lbl">Terms</span><span class="fs" id="fs-pay"></span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button><div class="fold" id="fold-pay" ${FOLD.has('pay') ? '' : 'hidden'}>
     <div class="row"><label for="f-adv">Advance</label><span class="inline"><input class="sm" id="f-adv" data-f="advance" inputmode="decimal" placeholder="–" value="${esc(v.advance)}" autocomplete="off"><em>% advance</em></span></div>
     <div class="row"><label for="f-dis">Before dispatch</label><span class="inline"><input class="sm" id="f-dis" data-f="dispatch" inputmode="decimal" placeholder="–" value="${esc(v.dispatch)}" autocomplete="off"><em>% before dispatch</em></span></div>
     <div class="hint" id="payHint"></div>
     <div class="row"><label for="f-ex">Ex-factory</label><span class="inline"><input class="txt" id="f-extext" data-f="exText" placeholder="Write your own line" value="${esc(v.exText)}" ${v.exMode === 'custom' ? '' : 'hidden'} autocomplete="off"><select id="f-ex" data-f="exMode"><option value="standard"${v.exMode === 'standard' ? ' selected' : ''}>Freight not included</option><option value="custom"${v.exMode === 'custom' ? ' selected' : ''}>Write my own…</option><option value="none"${v.exMode === 'none' ? ' selected' : ''}>Leave blank</option></select></span></div>
     <div class="row"><label for="f-del">Delivery</label><span class="inline"><input class="sm" id="f-deltext" data-f="deliveryText" placeholder="–" value="${esc(v.deliveryText)}" ${v.delivery === 'custom' ? '' : 'hidden'} autocomplete="off"><select id="f-del" data-f="delivery">${DELIVERY.map(d => `<option value="${d}"${v.delivery === d ? ' selected' : ''}>${d} working days</option>`).join('')}<option value="custom"${v.delivery === 'custom' ? ' selected' : ''}>Other number of days…</option><option value="none"${v.delivery === 'none' ? ' selected' : ''}>Don’t show</option></select></span></div>
-  </div><div class="hint" style="border:0;padding:8px 4px 0">A line with 0 or nothing in it is left off the invoice.</div></section>`;
+  </div></div><div class="hint" style="border:0;padding:8px 4px 0">A line with 0 or nothing in it is left off the invoice.</div></section>`;
   renderItems();
 }
 function updateComputed(){
@@ -1905,6 +1968,7 @@ function updateComputed(){
   const tn = (cur.taxName || '').trim() || 'Tax';
   document.querySelectorAll('.txl').forEach(el => el.textContent = `Charge ${tn}`);
   document.querySelectorAll('[data-taxrow]').forEach(el => el.hidden = !cur.gst);
+  foldSummaries(c);
   set('#t-round', inr(c.roundAdj)); { const rr = $('#rowRound'); if (rr) rr.hidden = !(c.roundAdj > 0); }
   set('#t-sub', inr(c.sub)); set('#t-gst', inr(c.gst)); set('#t-total', inr(c.total));
   set('#t-taxlbl', `${(cur.taxName || '').trim() || 'Tax'} (${fmtRate(c.rate)}%)${c.mixed ? ' on ' + inr(c.taxable) : ''}`);
@@ -1978,6 +2042,8 @@ function onAct(e){
   const b = e.target.closest('[data-act]'); if (!b || !cur) return;
   const a = b.dataset.act;
   if (a === 'tint'){ cur.tint = b.dataset.v; db.tint = b.dataset.v; document.querySelectorAll('.sw').forEach(x => x.classList.toggle('on', x === b)); touchEdit(); }
+  if (a === 'fold'){ const k = b.dataset.k, open = !FOLD.has(k); open ? FOLD.add(k) : FOLD.delete(k);
+    b.setAttribute('aria-expanded', open); const f = document.getElementById('fold-' + k); if (f) f.hidden = !open; return; }
   if (a === 'ratecard'){ wsOpen('se'); return; }
   if (a === 'customers'){ customersSheet(); return; }
   if (a === 'qf-fill'){ qfFill(); return; }
@@ -2009,6 +2075,35 @@ function fitPreview(){
   wrap.style.height = Math.round(doc.offsetHeight * s) + 'px';
 }
 new ResizeObserver(() => fitPreview()).observe($('#pvScroll'));
+/* full-screen preview with zoom (tap the invoice on a phone) */
+let zvS = 1, zvFitS = 1;
+function zvApply(s){
+  const doc = $('#zvHold').firstElementChild; if (!doc) return;
+  zvS = Math.max(zvFitS, Math.min(3, s));
+  doc.style.transform = `scale(${zvS})`;
+  $('#zvHold').style.width = Math.round(794 * zvS) + 'px'; $('#zvHold').style.height = Math.round(doc.offsetHeight * zvS) + 'px';
+  $('#zvPct').textContent = Math.round(zvS / zvFitS * 100) + '%';
+}
+function zvOpen(){
+  const src = $('#paperWrap').firstElementChild; if (!src) return;
+  const doc = src.cloneNode(true); doc.style.transform = '';
+  $('#zvHold').innerHTML = ''; $('#zvHold').appendChild(doc);
+  $('#zoomV').hidden = false;
+  zvFitS = ($('#zvScroll').clientWidth - 28) / 794; zvApply(zvFitS); $('#zvScroll').scrollTo(0, 0);
+}
+function zvZoom(f){
+  const sc = $('#zvScroll'), cx = (sc.scrollLeft + sc.clientWidth / 2) / zvS, cy = (sc.scrollTop + sc.clientHeight / 2) / zvS;
+  zvApply(zvS * f); sc.scrollLeft = cx * zvS - sc.clientWidth / 2; sc.scrollTop = cy * zvS - sc.clientHeight / 2;
+}
+$('#paperWrap').addEventListener('click', () => { if (window.innerWidth <= 900) zvOpen(); });
+$('#zvIn').addEventListener('click', () => zvZoom(1.4));
+$('#zvOut').addEventListener('click', () => zvZoom(1 / 1.4));
+$('#zvFit').addEventListener('click', () => zvApply(zvFitS));
+$('#zvClose').addEventListener('click', () => { $('#zoomV').hidden = true; $('#zvHold').innerHTML = ''; });
+$('#zvScroll').addEventListener('dblclick', () => zvZoom(zvS > zvFitS * 1.2 ? zvFitS / zvS : 2));
+{ let g0 = 1; /* iPhone pinch */
+  $('#zvScroll').addEventListener('gesturestart', e => { e.preventDefault(); g0 = zvS; });
+  $('#zvScroll').addEventListener('gesturechange', e => { e.preventDefault(); zvApply(g0 * e.scale); }); }
 document.fonts?.ready?.then(() => { if (cur) renderPreview(); });
 
 
@@ -2143,10 +2238,16 @@ function setView(v){ $('#lite').classList.toggle('view-preview', v === 'preview'
   const form = $('#form');
   form.addEventListener('input', onField); form.addEventListener('change', onField); form.addEventListener('click', onAct);
   form.addEventListener('input', e => { if (e.target.id === 'qf-text') qf.text = e.target.value; });
-  form.addEventListener('keydown', e => { if (e.target.id === 'qf-text' && e.key === 'Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); qfFill(); } });
+  form.addEventListener('keydown', e => { if (e.target.id === 'qf-text' && e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !e.isComposing){ e.preventDefault(); qfFill(); } });
   document.querySelectorAll('.seg').forEach(seg => seg.addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) setView(b.dataset.view); }));
   document.querySelectorAll('[data-exp]').forEach(b => b.addEventListener('click', () => exportAs(b.dataset.exp)));
   wsInit();
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('./sw.js').catch(() => {});
+  $('#btnTheme').addEventListener('click', () => {
+    const light = document.documentElement.classList.toggle('light');
+    try { localStorage.setItem('proforma-theme', light ? 'light' : 'dark'); } catch {}
+    $('#themeColor').content = light ? '#f4f4f7' : '#1c1c1e';
+  });
   $('#btnNew').onclick = newInvoice;
   $('#modalBg').addEventListener('mousedown', e => { if (e.target.id === 'modalBg') closeSheet(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#modalBg').hidden) closeSheet(); });
