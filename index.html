@@ -300,6 +300,19 @@ body.desktop .app.noside .toolbar{padding-left:84px}
 .warn{color:#ffb340}
 .qf-bar{display:flex;align-items:center;gap:10px;padding:8px 14px 12px;border-top:1px solid var(--line)}
 .qf-bar span{flex:1;font-size:11.5px;color:var(--text-3)}
+.qf-cust{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.qf-cust .btn{min-height:32px;padding:0 12px;font-size:13px;background:var(--bg-3);border:1px solid var(--accent);color:var(--accent);border-radius:16px;font-weight:600}
+.csug{position:fixed;z-index:400;background:var(--bg-2);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.3);max-height:264px;overflow:auto;padding:4px}
+.csug button{display:block;width:100%;text-align:left;border:0;background:none;color:var(--text);padding:9px 10px;border-radius:8px;font:inherit;cursor:pointer}
+.csug button:hover,.csug button:active{background:var(--bg-3)}
+.csug b{display:block;font-size:14px;font-weight:600}.csug small{display:block;font-size:11.5px;color:var(--text-3);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qf-q{width:32px;height:32px;padding:0;border-radius:50%;background:var(--bg-3);border:1px solid var(--line);color:var(--text);font-weight:700;font-size:15px;flex:0 0 auto}
+.qf-q.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.qf-help{margin:0 14px 10px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg-1,rgba(127,127,127,.06))}
+.qf-help.hide{display:none}
+.qfh-t{font-weight:700;font-size:13px;margin-bottom:8px}.qfh-t small{font-weight:400;color:var(--text-3);margin-left:6px}
+.qfh-ex{font:500 12.5px/1.6 ui-monospace,Menlo,monospace;background:rgba(127,127,127,.1);border-radius:8px;padding:8px 10px;margin-bottom:10px}
+.qfh-g{display:grid;gap:6px}.qfh-g div{display:grid;grid-template-columns:minmax(120px,42%) 1fr;gap:10px;font-size:12px;align-items:baseline}
+.qfh-g code{font:600 12px ui-monospace,Menlo,monospace;color:var(--accent)}.qfh-g span{color:var(--text-2)}
 .qf-res{padding:10px 14px 12px;border-top:1px solid var(--line);font-size:12.5px;line-height:1.5;color:var(--text-2)}
 .qf-res ul{margin:4px 0 0;padding:0;list-style:none}
 .qf-res li{padding:2px 0}
@@ -1217,26 +1230,32 @@ function parseOrder(text){
   if (!src) return nName ? (out.understood = 1, out) : out;
   out.append = /^(?:please\s+)?(?:add|also add|plus|and add)\b/i.test(src);
   src = src.replace(/^(?:please\s+|plz\s+)?(?:make|create|generate|prepare|do|write|start)\s+(?:me\s+)?(?:a\s+|an\s+|the\s+|one\s+)?(?:new\s+)?(?:proforma\s+)?(?:invoice|pi|pro forma)?\s*/i, '').replace(/^(?:please\s+|plz\s+)?(?:add|also add)\s+/i, '');
-  let t = src.toLowerCase();
+  /* size shorthand runs on the text as typed and on its lower-case copy, so names keep their capitals */
+  const sizeNorm = x => {
   /* size shorthand: "8 into 8", "8*8", "8 X 8" all mean 8 mm × 8 inches (diameter first, then length);
-     a single m, w or b right after such a size means mix, white or black: "8 into 10 m", "8x8w" */
-  t = t.replace(/(\d+(?:\.\d+)?)\s*(?:into|by|\*|×)\s*(\d+(?:\.\d+)?)/g, '$1x$2');
-  /* compact size codes with a colour letter: 88w = 8x8 white, 810m = 8x10 mix, 108b = 10x8 black.
-     Diameter first, then length. When a code could split two ways, the size on the rate card wins,
-     otherwise a one-digit diameter. Without a colour letter the digits are left alone (they may be a quantity). */
-  t = t.replace(/(^|[^\d.x§])(\d{2,4})\s?([mwb])\b(?!\s*(?:m\b|mm\b))/g, (m0, pre, d, c) => {
-    const known = k => (typeof RATE_CARD !== 'undefined' && RATE_CARD[k]) || (typeof WRAP_CARD !== 'undefined' && WRAP_CARD[k]);
-    const opts = [];
-    for (const n of [1, 2]){ const a = d.slice(0, n), b = d.slice(n);
-      if (!b || b.length > 2 || /^0/.test(b) || /^0/.test(a)) continue;
-      const mm = +a, inch = +b; if (mm < 3 || mm > 14 || inch < 4 || inch > 16) continue;
-      opts.push({ k:`${mm}x${inch}`, n }); }
-    if (!opts.length) return m0;
-    const pick = opts.find(o => known(o.k)) || opts.find(o => o.n === 1) || opts[0];
-    return `${pre}${pick.k} ${c === 'm' ? 'mix' : c === 'w' ? 'white' : 'black'}`;
-  });
-  t = t.replace(/(\d+(?:\.\d+)?\s*x\s*\d+(?:\.\d+)?)(?:\s*(?:inch(?:es)?|in|"))?\s*(m|w|b)\b(?!\s*(?:m\b|mm\b))/g, (m0, size, c) => `${size} ${c === 'm' ? 'mix' : c === 'w' ? 'white' : 'black'}`);
-
+       a single m, w or b right after such a size means mix, white or black: "8 into 10 m", "8x8w" */
+    x = x.replace(/(\d+(?:\.\d+)?)\s*(?:into|by|\*|×)\s*(\d+(?:\.\d+)?)/gi, '$1x$2');
+    /* compact size codes with a colour letter: 88w = 8x8 white, 810m = 8x10 mix, 108b = 10x8 black.
+       Diameter first, then length. When a code could split two ways, the size on the rate card wins,
+       otherwise a one-digit diameter. Without a colour letter the digits are left alone (they may be a quantity). */
+    x = x.replace(/(^|[^\d.x§])(\d{2,4})\s?([mwb])\b(?!\s*(?:m\b|mm\b))/gi, (m0, pre, d, c) => {
+      const known = k => (typeof RATE_CARD !== 'undefined' && RATE_CARD[k]) || (typeof WRAP_CARD !== 'undefined' && WRAP_CARD[k]);
+      const opts = [];
+      for (const n of [1, 2]){ const a = d.slice(0, n), b = d.slice(n);
+        if (!b || b.length > 2 || /^0/.test(b) || /^0/.test(a)) continue;
+        const mm = +a, inch = +b; if (mm < 3 || mm > 14 || inch < 4 || inch > 16) continue;
+        opts.push({ k:`${mm}x${inch}`, n }); }
+      if (!opts.length) return m0;
+      const pick = opts.find(o => known(o.k)) || opts.find(o => o.n === 1) || opts[0];
+      return `${pre}${pick.k} ${(c = c.toLowerCase()) === 'm' ? 'mix' : c === 'w' ? 'white' : 'black'}`;
+    });
+    x = x.replace(/(\d+(?:\.\d+)?\s*x\s*\d+(?:\.\d+)?)(?:\s*(?:inch(?:es)?|in|"))?\s*(m|w|b)\b(?!\s*(?:m\b|mm\b))/gi, (m0, size, c) => `${size} ${(c = c.toLowerCase()) === 'm' ? 'mix' : c === 'w' ? 'white' : 'black'}`);
+    /* a bare number before a size means boxes: "5 88w", "3 8x10 mix" */
+    x = x.replace(/(^|[\s,;:])(?<!(?:\bat|@|\brs\.?|₹|\brate|\bprice|\bfor)\s*)(\d{1,4})\s+(?=\d+(?:\.\d+)?\s*x\s*\d)/gi, '$1$2 boxes ');
+    /* a bare number after a size means boxes too: "88w 5" */
+    x = x.replace(/(\d+(?:\.\d+)?\s*x\s*\d+(?:\.\d+)?(?:\s*(?:inch(?:es)?|in|"))?(?:\s+(?:mix|white|black))?(?:\s+(?:wrapped|individually wrapped|individual|single))?)\s+(\d{1,4})(?![\d.%]|\s*(?:x\s*\d|%|boxes|box|pet+(?:y|i|ies|is)|packets?|pkts?|pks?|cartons?|straws?|mm\b|inch|rs\b|rupees?|₹|\/-))/gi, '$2 boxes $1');
+    return x; };
+  src = sizeNorm(src); let t = src.toLowerCase();
   /* free text that must keep its capital letters is set aside first: notes, address, a custom ex-factory line */
   const notes = [];
   const stashText = (re, fn) => {
@@ -1412,7 +1431,7 @@ function parseOrder(text){
 }
 
 /* ───────────── Quick fill: apply what was understood ───────────── */
-let qf = { text:'', res:null, undo:null, inv:null };
+let qf = { text:'', res:null, undo:null, inv:null }, qfHelpOpen = false;
 const qfFields = ['items','customer','address','number','date','tint','gst','taxName','taxRate','roundOff','advance','dispatch','dispatchTouched','exMode','exText','delivery','deliveryText'];
 const qfSnap = () => JSON.parse(JSON.stringify(qfFields.reduce((o, k) => (o[k] = cur[k], o), {})));
 function qfBuildItem(pi, warn, n){
@@ -1460,7 +1479,13 @@ function qfFill(){
     Object.assign(cur, { gst:true, taxName:'GST', taxRate:'18', roundOff:false, advance:'70', dispatch:'30', dispatchTouched:false, exMode:'standard', exText:'', delivery:'5-7', deliveryText:'' });
     lines.push('Standard settings: 18% GST on, round off off, 70% / 30% payment, freight line, 5-7 working days');
   }
-  if (p.customer){ cur.customer = p.customer; lines.push(`Customer: <b>${esc(p.customer)}</b>`); if (p.address === null && typeof fillKnownAddress === 'function' && fillKnownAddress()) lines.push('Address filled from the last invoice'); }
+  let custOpts = null;
+  if (p.customer){
+    const r = typeof custResolve === 'function' ? custResolve(p.customer) : { name:p.customer };
+    cur.customer = r.name; custOpts = r.options || null;
+    lines.push(r.options ? `Customer: <b>${esc(r.name)}</b> · ${r.options.length} saved customers match, tap one below`
+      : r.saved && r.name.toLowerCase() !== p.customer.trim().toLowerCase() ? `Customer: <b>${esc(r.name)}</b> <small>(saved customer, from “${esc(p.customer)}”)</small>` : `Customer: <b>${esc(r.name)}</b>`);
+    if (p.address === null && typeof fillKnownAddress === 'function' && fillKnownAddress()) lines.push('Address filled from the last invoice'); }
   if (p.address){ cur.address = p.address; lines.push(`Address: ${esc(p.address)}`); }
   if (p.number){ cur.number = p.number; lines.push(`Invoice number: <b>${esc(p.number)}</b>`); }
   if (p.date){ cur.date = p.date; lines.push(`Date: ${esc(fmtDate(p.date))}`); }
@@ -1496,7 +1521,7 @@ function qfFill(){
   qf.undo = snap; qf.inv = cur.id;
   touchEdit(); 
   const total = calc(cur).total;
-  qf.res = { ok:true, items: added.map(qfDescribe), lines, warn, total };
+  qf.res = { ok:true, items: added.map(qfDescribe), lines, warn, total, cust: custOpts };
   if (p.append) qf.text = '';
   renderForm();
   $('#form').scrollTo({ top: 0, behavior: 'smooth' });
@@ -1515,11 +1540,12 @@ function qfHTML(){
     const li = x => `<li>${x}</li>`;
     res = `<div class="qf-res" role="status">
       <div class="ttl">${r.ok ? 'Filled in' : 'Nothing filled'}${r.ok && qf.undo ? '<button class="link" data-act="qf-undo">Undo</button>' : ''}</div>
-      <ul>${(r.items || []).map(li).join('')}${(r.lines || []).map(li).join('')}${r.ok && r.items?.length ? li(`Amount due now <b>${inr(r.total)}</b>`) : ''}${(r.warn || []).map(w => `<li class="w">${esc(w)}</li>`).join('')}</ul></div>`;
+      <ul>${(r.items || []).map(li).join('')}${(r.lines || []).map(li).join('')}${r.ok && r.items?.length ? li(`Amount due now <b>${inr(r.total)}</b>`) : ''}${(r.warn || []).map(w => `<li class="w">${esc(w)}</li>`).join('')}</ul>${r.cust ? `<div class="qf-cust">${r.cust.map(c => `<button class="btn" data-act="qf-cust" data-name="${esc(c.name)}">${esc(c.name)}</button>`).join('')}</div>` : ''}</div>`;
   }
   return `<section class="group"><h3>Quick fill</h3><div class="card">
     <div class="row full ta"><textarea id="qf-text" rows="4" spellcheck="false" placeholder="Type or dictate. Example: 5 boxes of 8 mm 8 inch mix, 3 boxes of 6 mm 8 inch white, for Sharma Traders, round off">${esc(qf.text)}</textarea></div>
-    <div class="qf-bar"><span>Press Enter or tap Fill invoice · “general” uses the standard defaults</span><button class="btn primary" data-act="qf-fill">Fill invoice</button></div>${res}
+    <div class="qf-help${qfHelpOpen ? '' : ' hide'}"><div class="qfh-t">Quick fill shortcuts <small>one item per line, in any order</small></div><div class="qfh-ex">N Topcare Hygiene N<br>5 88w<br>3 810m<br>advance 70%</div><div class="qfh-g"><div><code>N Topcare Hygiene N</code><span>Customer name. Also <code>n-Topcare</code>. A few letters are enough for a saved customer</span></div><div><code>5 88w</code><span>5 boxes · 8 mm × 8 inches · White</span></div><div><code>88w 5</code><span>Same thing, number after the size</span></div><div><code>3 810m · 2 108b</code><span>3 boxes 8 × 10 Mix · 2 boxes 10 × 8 Black</span></div><div><code>8x10 · 8 into 10</code><span>8 mm × 10 inches. First number is always mm</span></div><div><code>M · W · B</code><span>Mix · White · Black. No letter means Mix</span></div><div><code>10 packets 88w</code><span>Packets instead of boxes (petty / carton = box)</span></div><div><code>5 88w wrapped</code><span>Individually wrapped</span></div><div><code>5 88w at 11.5</code><span>Your own price per packet</span></div><div><code>advance 70%</code><span>Payment split; the rest goes before dispatch</span></div><div><code>freight 500</code><span>Adds a freight line (also packing, transport)</span></div><div><code>round off · no gst</code><span>Round the total · invoice without GST</span></div><div><code>address 12 Main Road, Delhi</code><span>Customer address</span></div><div><code>note urgent order</code><span>Note on the item</span></div><div><code>general</code><span>Use the standard defaults</span></div></div></div>
+    <div class="qf-bar"><span>Tap Fill invoice · ⌘/Ctrl + Enter on a keyboard</span><button class="btn qf-q${qfHelpOpen ? ' on' : ''}" data-act="qf-help" title="Shortcuts" aria-label="Quick fill shortcuts">?</button><button class="btn primary" data-act="qf-fill">Fill invoice</button></div>${res}
   </div></section>`;
 }
 
@@ -1545,6 +1571,70 @@ function fillKnownAddress(){
   cur.address = hit.address; const a = $('#f-address'); if (a) a.value = hit.address;
   return true;
 }
+/* search saved customers: "top" → Topcare Hygiene, "enterprises" or "ks ent" → KS Enterprises */
+const custNorm = x => String(x || '').toLowerCase().replace(/[^a-z0-9&\u0900-\u097f ]+/g, ' ').replace(/\s+/g, ' ').trim();
+function custMatches(q, max = 6){
+  q = custNorm(q); if (!q) return [];
+  const toks = q.split(' '), flat = q.replace(/ /g, '');
+  return knownCustomers().map((c, i) => {
+    const n = custNorm(c.name), w = n.split(' ');
+    const s = n === q ? 0 : n.startsWith(q) ? 1 : toks.every(t => w.some(x => x.startsWith(t))) ? 2 : n.includes(q) ? 3 : n.replace(/ /g, '').includes(flat) ? 4 : -1;
+    return { c, s, i };
+  }).filter(x => x.s >= 0).sort((a, b) => a.s - b.s || a.i - b.i).slice(0, max);
+}
+/* a typed name → the saved customer it clearly means, or a short list when several fit equally */
+function custResolve(q){
+  const raw = String(q || '').trim(), m = custNorm(raw).length >= 2 ? custMatches(raw) : [];
+  if (!m.length) return { name: raw };
+  if (m[0].s === 0 || m.length === 1 || m[0].s < m[1].s) return { name: m[0].c.name, saved: true };
+  const top = m.filter(x => x.s === m[0].s);
+  return { name: raw, options: top.map(x => x.c) };
+}
+/* small suggestion list under a box */
+let SUG = null;
+function sugHide(){ if (SUG){ SUG.remove(); SUG = null; } }
+function sugShow(anchor, list, pick){
+  sugHide(); if (!list.length) return;
+  const r = anchor.getBoundingClientRect(), d = document.createElement('div');
+  d.className = 'csug'; d.setAttribute('role', 'listbox');
+  d.innerHTML = list.map((c, i) => `<button type="button" role="option" data-i="${i}"><b>${esc(c.name)}</b>${c.address ? `<small>${esc(c.address.split('\n')[0])}</small>` : ''}</button>`).join('');
+  document.body.appendChild(d);
+  const h = d.offsetHeight, below = innerHeight - r.bottom;
+  d.style.left = Math.max(8, r.left) + 'px'; d.style.width = Math.min(r.width, innerWidth - 16) + 'px';
+  d.style.top = (below < h + 12 && r.top > h + 12 ? r.top - h - 6 : r.bottom + 6) + 'px';
+  d.addEventListener('pointerdown', e => { const b = e.target.closest('[data-i]'); if (!b) return; e.preventDefault(); const c = list[+b.dataset.i]; sugHide(); pick(c); });
+  SUG = d;
+}
+addEventListener('scroll', e => { if (SUG && !SUG.contains(e.target)) sugHide(); }, true);
+addEventListener('resize', sugHide);
+function pickCustomer(c){
+  if (!cur) return;
+  cur.customer = c.name; const i = $('#f-customer'); if (i) i.value = c.name;
+  if (c.address){ cur.address = c.address; const a = $('#f-address'); if (a) a.value = c.address; }
+  touchEdit();
+}
+/* Bill to box */
+function custBoxSuggest(el){
+  const v = el.value.trim(); if (!v){ sugShow(el, knownCustomers().slice(0, 6), pickCustomer); return; }
+  sugShow(el, custMatches(v).filter(x => x.s > 0).map(x => x.c), pickCustomer);
+}
+/* Quick fill: suggestions while an "N …" name is being typed */
+function qfNameAt(ta){
+  const pos = ta.selectionStart ?? ta.value.length, before = ta.value.slice(0, pos), ls = before.lastIndexOf('\n') + 1, line = before.slice(ls);
+  const m = /(^|[\s,;])(n(?:\s*[-:]\s*|\s+))(\S[^\n]*)$/i.exec(line);
+  if (!m || /\s-?\s*n(?:\s|$)/i.test(m[3]) || custNorm(m[3]).length < 2) return null;
+  return { from: ls + m.index + m[1].length, to: pos, q: m[3] };
+}
+function qfSuggest(ta){
+  const at = qfNameAt(ta); if (!at){ sugHide(); return; }
+  sugShow(ta, custMatches(at.q).map(x => x.c), c => {
+    const v = ta.value, rest = v.slice(at.to), after = /^[^\n]*/.exec(rest)[0].trim() ? ' ' : (rest.startsWith('\n') ? '' : '\n');
+    const ins = `N ${c.name} N${after}`;
+    ta.value = v.slice(0, at.from) + ins + rest; qf.text = ta.value;
+    const p = at.from + ins.length; ta.focus(); ta.setSelectionRange(p, p);
+  });
+}
+
 function customersSheet(){
   const l = knownCustomers();
   openSheet(`<h2>Saved customers</h2><p>Saved on this phone when you make a PDF or PNG. Start typing a name in Bill to and pick it from the list.</p>
@@ -2007,7 +2097,7 @@ function renderForm(){
     <div class="row"><label for="f-date">Date</label><span class="inline"><input id="f-date" type="date" data-f="date" value="${esc(v.date)}" style="flex:none;width:150px"><button class="link" data-act="today">Today</button></span></div>
   </div></section>
   <section class="group"><h3>Bill to<button class="link h3-act" data-act="customers">Saved customers</button></h3><div class="card">
-    <div class="row full"><input id="f-customer" data-f="customer" value="${esc(v.customer)}" placeholder="Customer name" autocomplete="off" list="custList"><datalist id="custList">${knownCustomers().map(c => `<option value="${esc(c.name)}">`).join('')}</datalist></div>
+    <div class="row full"><input id="f-customer" data-f="customer" value="${esc(v.customer)}" placeholder="Customer name · type a few letters" autocomplete="off" autocapitalize="words"></div>
     <div class="row full ta"><textarea id="f-address" data-f="address" rows="3" placeholder="Address or other details (optional)">${esc(v.address)}</textarea></div>
   </div></section>
   <section class="group"><h3>Items<button class="link h3-act" data-act="ratecard">Rate card</button></h3><div id="items"></div>
@@ -2119,7 +2209,10 @@ function onAct(e){
     b.setAttribute('aria-expanded', open); const f = document.getElementById('fold-' + k); if (f) f.hidden = !open; return; }
   if (a === 'ratecard'){ wsOpen('se'); return; }
   if (a === 'customers'){ customersSheet(); return; }
-  if (a === 'qf-fill'){ qfFill(); return; }
+  if (a === 'qf-fill'){ sugHide(); qfFill(); return; }
+  if (a === 'qf-cust'){ const c = knownCustomers().find(x => x.name === b.dataset.name) || { name: b.dataset.name };
+    cur.address = ''; pickCustomer(c); if (qf.res){ qf.res.cust = null; qf.res.lines = qf.res.lines.map(l => l.startsWith('Customer:') ? `Customer: <b>${esc(c.name)}</b>` : l); } renderForm(); return; }
+  if (a === 'qf-help'){ qfHelpOpen = !qfHelpOpen; const h = document.querySelector('.qf-help'); if (h) h.classList.toggle('hide', !qfHelpOpen); b.classList.toggle('on', qfHelpOpen); return; }
   if (a === 'qf-undo'){ qfUndo(); return; }
   if (a === 'today'){ cur.date = todayISO(); $('#f-date').value = cur.date; touchEdit(); }
   if (a === 'add-item'){
@@ -2310,7 +2403,11 @@ function setView(v){ $('#lite').classList.toggle('view-preview', v === 'preview'
   loadDraft(); if (!cur) cur = blankInvoice();
   const form = $('#form');
   form.addEventListener('input', onField); form.addEventListener('change', onField); form.addEventListener('click', onAct);
-  form.addEventListener('input', e => { if (e.target.id === 'qf-text') qf.text = e.target.value; });
+  form.addEventListener('input', e => { if (e.target.id === 'qf-text'){ qf.text = e.target.value; qfSuggest(e.target); } if (e.target.id === 'f-customer') custBoxSuggest(e.target); });
+  form.addEventListener('focusin', e => { if (e.target.id === 'f-customer' && knownCustomers().length) custBoxSuggest(e.target); });
+  form.addEventListener('focusout', e => { if (e.target.id === 'f-customer' || e.target.id === 'qf-text') setTimeout(() => { const a = document.activeElement; if (!a || (a.id !== 'f-customer' && a.id !== 'qf-text')) sugHide(); }, 120); });
+  form.addEventListener('keydown', e => { if (SUG && e.key === 'Escape') sugHide(); });
+  form.addEventListener('click', e => { if (e.target.id === 'qf-text') qfSuggest(e.target); });
   form.addEventListener('keydown', e => { if (e.target.id === 'qf-text' && e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !e.isComposing){ e.preventDefault(); qfFill(); } });
   document.querySelectorAll('.seg').forEach(seg => seg.addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) setView(b.dataset.view); }));
   document.querySelectorAll('[data-exp]').forEach(b => b.addEventListener('click', () => exportAs(b.dataset.exp)));
