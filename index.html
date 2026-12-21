@@ -127,13 +127,17 @@ body.desktop .app.noside .toolbar{padding-left:84px}
 .link{border:0;background:none;color:var(--accent);padding:0 0 0 4px;font-weight:500}
 .link:hover{color:var(--accent-2)}
 .group h3 .h3-act{float:right;text-transform:none;letter-spacing:0;font-size:12px;font-weight:500}
-.rc-grid{display:grid;grid-template-columns:1fr 1fr 1.2fr 1.2fr 28px;gap:6px 8px;align-items:center;background:var(--bg-1);border-radius:10px;padding:10px 12px;margin-bottom:12px}
+.rc-grid{display:grid;grid-template-columns:1fr 1fr 1.2fr 1.2fr 46px 28px;gap:6px 8px;align-items:center;background:var(--bg-1);border-radius:10px;padding:10px 12px;margin-bottom:12px}
 .rc-grid .hd{font-size:11px;color:var(--text-3)}
 .rc-grid .ttl{grid-column:1/-1;font-size:12.5px;font-weight:600;color:var(--text);margin-top:4px}
 .rc-grid .ttl small{font-weight:400;color:var(--text-3)}
 .rc-grid input{width:100%;min-width:0;height:28px;border-radius:7px;background:var(--bg-3);text-align:center;color:var(--text);border:0;font:inherit;font-size:13px}
 .rc-grid .icon{width:28px;height:28px;background:transparent;color:var(--text-3)}
 .rc-grid .icon:hover{color:var(--danger)}
+.rc-grid .star{justify-self:center;width:24px;height:24px;border:1.5px solid var(--text-3);border-radius:6px;background:transparent;color:transparent;font-size:13px;line-height:1;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center}
+.rc-grid .star.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.rc-grid .star:hover{border-color:var(--accent)}
+.rc-grid .pophd{text-align:center}
 .rc-grid .icon{border:0;outline:0;box-shadow:none}
 .sheet .list-rows .icon{width:32px;height:32px;background:transparent;color:var(--text-3)}
 .rc-grid .addrow{grid-column:1/-1;justify-self:start}
@@ -240,6 +244,15 @@ body.desktop .app.noside .toolbar{padding-left:84px}
 .rcp .brand{display:flex;gap:14px;align-items:center}.rcp .brand svg{width:52px;height:52px}
 .rcp .brand b{display:block;font-size:19px;font-weight:800;letter-spacing:.2px}.rcp .brand span{font-size:11px;color:#6c6c74;line-height:1.5;display:block}
 .rcp .title{text-align:right}.rcp .title h1{margin:0;font-size:34px;font-weight:700;letter-spacing:-.5px;color:#26262a}.rcp .title span{font-size:12px;color:#6c6c74}
+/* header: bigger logo; company name lines up with "Rate Card", address lines up with the line under it */
+.rcp .top{align-items:stretch;height:auto;padding:0;border:0;gap:0}
+.rcp .brand{gap:16px}.rcp .brand svg{width:64px;height:64px;flex:none}
+.rcp .brand>div{height:64px;display:flex;flex-direction:column;justify-content:space-between}
+.rcp .brand b{font-size:22px;line-height:1;margin-top:3px}
+.rcp .brand span{font-size:11.5px;line-height:1.45}
+.rcp .title{height:64px;display:flex;flex-direction:column;justify-content:space-between}
+.rcp .title h1{line-height:1}
+.rcp .title span{line-height:1.45;display:block}
 .rcp .rbar{height:4px;background:#d97757;border-radius:2px;margin:20px 0 16px}
 .rcp .key{display:flex;gap:10px;margin-bottom:12px}
 .rcp .key div{flex:1;border-radius:12px;padding:12px 16px;display:flex;align-items:center;gap:12px}
@@ -251,13 +264,28 @@ body.desktop .app.noside .toolbar{padding-left:84px}
 .rcp h2{font-size:16px;margin:2px 0 8px;display:flex;align-items:center;gap:10px;color:#26262a;font-weight:700}
 .rcp h2 .tag{font-size:10.5px;font-weight:600;color:#a8502f;background:#fbe9e1;border-radius:20px;padding:3px 9px}
 .rcp table{width:100%;border-collapse:collapse;margin-bottom:calc(26px*var(--k))}
-.rcp th{text-align:center;font-size:11.5px;font-weight:700;color:#26262a;padding:8px 6px;border-bottom:2px solid #e2e2e6;border-top:1px solid #ececee}
-.rcp th:first-child{text-align:left}.rcp th small,.rcp td small{display:block;font-weight:400;font-size:10px;color:#8a8a92;margin-top:1px}
-.rcp td{padding:calc(12px*var(--k)) 6px;border-bottom:1px solid #ececee;font-size:calc(13.5px*var(--f,1));line-height:1.3;color:#26262a}
-.rcp td.sz{font-size:calc(14px*var(--f,1));white-space:nowrap}.rcp td.sz span{color:#a0a0a8;margin:0 5px}
+.rcp th{text-align:center;font-size:13px;font-weight:700;color:#26262a;padding:7px 6px;border-bottom:2px solid #e2e2e6;border-top:1px solid #ececee}
+.rcp th:first-child{text-align:left}.rcp th small,.rcp td small{display:block;font-weight:400;font-size:11px;color:#8a8a92;margin-top:1px}
+.rcp td{padding:calc(9px*var(--k)) 6px;border-bottom:1px solid #ececee;font-size:calc(15px*var(--f,1));line-height:1.3;color:#26262a}
+.rcp td.sz{font-size:calc(16px*var(--f,1));white-space:nowrap}.rcp td.sz span{color:#a0a0a8;margin:0 5px}
 .rcp td.num{text-align:center}.rcp td.num b{font-weight:700}
-.rcp td.hl,.rcp th.hl{background:#fdf1ec}.rcp td.hl b{color:#a8502f;font-size:calc(14.5px*var(--f,1))}
+.rcp td.hl,.rcp th.hl{background:#fdf1ec}.rcp td.hl b{color:#a8502f;font-size:calc(16.5px*var(--f,1))}
 .rcp tr:nth-child(even) td:not(.hl){background:#fafafb}
+.rcp tr.dv td{border-top:2px solid #b9b9c0}
+.rcp td.sz{position:relative}
+.rcp td.sz .szw{display:inline-flex;align-items:center;color:#26262a;margin:0}
+.rcp td.sz .x{color:#a0a0a8;margin:0 6px}
+.rcp .pst{flex:none;display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;border-radius:50%;background:#fbe1d6}
+.rcp .pst svg{width:11px;height:11px;fill:#d0683f;display:block}
+.rcp td.sz .szw{position:relative}
+.rcp td.sz .szw .pst{position:absolute;left:-31px;top:50%;transform:translateY(-50%)}
+.rcp td.sz .pst.off{display:none}
+.rcp .pkey{display:flex;align-items:center;justify-content:flex-end;gap:8px;font-size:12px;color:#4a4a52;margin:auto 0 10px}
+.rcp .cmt~.pkey{margin-top:0}
+.rcp .pkey+.notes{margin-top:0}
+.rcp .pkey .pst{margin:0}
+.rcp>*,.pcp>*{flex-shrink:0}
+.rcp,.pcp{position:relative}
 .rcp .notes{margin-top:auto;border-top:1px solid #ececee;padding-top:12px;display:flex;justify-content:space-between;gap:20px;font-size:10.5px;color:#6c6c74;line-height:1.6}
 .rcp .notes b{color:#26262a}
 .sheet .chk{margin:0 0 14px;padding:0 0 0 18px;color:var(--text-2);font-size:13px;line-height:1.6}
@@ -952,10 +980,10 @@ const PREFIX = 'SE', START_NUMBER = 1111;
 /* Rate card: price is per packet of 50 straws, box is packets per carton. Key is "mm x inches". */
 /* Individually wrapped straws: price is per packet of 100 wrapped straws, box is packets per carton. */
 const WRAP_STRAWS = 100;
-const WRAP_CARD_DEFAULT = { '8x8':{ price:50, box:25 }, '10x8':{ price:65, box:20 } };
+const WRAP_CARD_DEFAULT = { '8x8':{ price:50, box:25, pop:true }, '10x8':{ price:65, box:20 } };
 const RATE_CARD_DEFAULT = {
-  '6x8':{ price:11, box:150 }, '8x8':{ price:12, box:100 }, '8x10':{ price:19, box:80 },
-  '10x8':{ price:19, box:60 }, '10x10':{ price:24, box:50 }, '12x8':{ price:32, box:40 }
+  '6x8':{ price:11, box:150 }, '8x8':{ price:12, box:100, pop:true }, '8x10':{ price:19, box:80 },
+  '10x8':{ price:19, box:60, pop:true }, '10x10':{ price:24, box:50 }, '12x8':{ price:32, box:40 }
 };
 const KEY = 'state-express-proforma-v1';
 const HSN_DEFAULT = '48070010';
@@ -964,7 +992,7 @@ const RATE_CARD = {}, WRAP_CARD = {}, RC_KEY = 'state-express-ratecard-v1';
 function setRateCard(rc){
   for (const [dst, src] of [[RATE_CARD, rc.plain], [WRAP_CARD, rc.wrap]]){
     Object.keys(dst).forEach(k => delete dst[k]);
-    Object.entries(src || {}).forEach(([k, v]) => { if (/^\d+(\.\d+)?x\d+(\.\d+)?$/.test(k) && +v.price >= 0 && +v.box > 0) dst[k] = { price:+v.price, box:+v.box }; });
+    Object.entries(src || {}).forEach(([k, v]) => { if (/^\d+(\.\d+)?x\d+(\.\d+)?$/.test(k) && +v.price >= 0 && +v.box > 0) dst[k] = { price:+v.price, box:+v.box, pop:!!v.pop }; });
   }
 }
 const RC_META = { asOf:'', moq:'10 boxes', notes:'' };
@@ -972,6 +1000,9 @@ function loadRateCard(){
   let rc = null;
   try { rc = JSON.parse(localStorage.getItem(RC_KEY) || 'null'); } catch {}
   Object.assign(RC_META, { asOf:'', moq:'10 boxes', notes:'' }, rc?.meta || {});
+  if (rc && rc.plain && ![...Object.values(rc.plain || {}), ...Object.values(rc.wrap || {})].some(v => 'pop' in v)){
+    for (const [card, def] of [[rc.plain, RATE_CARD_DEFAULT], [rc.wrap || {}, WRAP_CARD_DEFAULT]]) for (const k in card) if (def[k]?.pop) card[k].pop = true;
+  }
   setRateCard(rc && rc.plain ? rc : { plain:RATE_CARD_DEFAULT, wrap:WRAP_CARD_DEFAULT });
 }
 function saveRateCard(){ try { localStorage.setItem(RC_KEY, JSON.stringify({ plain:RATE_CARD, wrap:WRAP_CARD, meta:RC_META })); } catch {} try { navigator.storage?.persist?.(); } catch {} }
@@ -1174,6 +1205,10 @@ function parseOrder(text){
   out.append = /^(?:please\s+)?(?:add|also add|plus|and add)\b/i.test(src);
   src = src.replace(/^(?:please\s+|plz\s+)?(?:make|create|generate|prepare|do|write|start)\s+(?:me\s+)?(?:a\s+|an\s+|the\s+|one\s+)?(?:new\s+)?(?:proforma\s+)?(?:invoice|pi|pro forma)?\s*/i, '').replace(/^(?:please\s+|plz\s+)?(?:add|also add)\s+/i, '');
   let t = src.toLowerCase();
+  /* size shorthand: "8 into 8", "8*8", "8 X 8" all mean 8 mm × 8 inches (diameter first, then length);
+     a single m, w or b right after such a size means mix, white or black: "8 into 10 m", "8x8w" */
+  t = t.replace(/(\d+(?:\.\d+)?)\s*(?:into|by|\*|×)\s*(\d+(?:\.\d+)?)/g, '$1x$2');
+  t = t.replace(/(\d+(?:\.\d+)?\s*x\s*\d+(?:\.\d+)?)(?:\s*(?:inch(?:es)?|in|"))?\s*(m|w|b)\b(?!\s*(?:m\b|mm\b))/g, (m0, size, c) => `${size} ${c === 'm' ? 'mix' : c === 'w' ? 'white' : 'black'}`);
 
   /* free text that must keep its capital letters is set aside first: notes, address, a custom ex-factory line */
   const notes = [];
@@ -1397,7 +1432,7 @@ function qfFill(){
     Object.assign(cur, { gst:true, taxName:'GST', taxRate:'18', roundOff:false, advance:'70', dispatch:'30', dispatchTouched:false, exMode:'standard', exText:'', delivery:'5-7', deliveryText:'' });
     lines.push('Standard settings: 18% GST on, round off off, 70% / 30% payment, freight line, 5-7 working days');
   }
-  if (p.customer){ cur.customer = p.customer; lines.push(`Customer: <b>${esc(p.customer)}</b>`); if (p.address === null && fillKnownAddress()) lines.push('Address filled from saved customers'); }
+  if (p.customer){ cur.customer = p.customer; lines.push(`Customer: <b>${esc(p.customer)}</b>`); if (p.address === null && typeof fillKnownAddress === 'function' && fillKnownAddress()) lines.push('Address filled from the last invoice'); }
   if (p.address){ cur.address = p.address; lines.push(`Address: ${esc(p.address)}`); }
   if (p.number){ cur.number = p.number; lines.push(`Invoice number: <b>${esc(p.number)}</b>`); }
   if (p.date){ cur.date = p.date; lines.push(`Date: ${esc(fmtDate(p.date))}`); }
@@ -1456,7 +1491,7 @@ function qfHTML(){
   }
   return `<section class="group"><h3>Quick fill</h3><div class="card">
     <div class="row full ta"><textarea id="qf-text" rows="4" spellcheck="false" placeholder="Type or dictate. Example: 5 boxes of 8 mm 8 inch mix, 3 boxes of 6 mm 8 inch white, for Sharma Traders, round off">${esc(qf.text)}</textarea></div>
-    <div class="qf-bar"><span>One item per line is fine · tap Fill invoice when done · “general” uses the standard defaults</span><button class="btn primary" data-act="qf-fill">Fill invoice</button></div>${res}
+    <div class="qf-bar"><span>Press Enter or tap Fill invoice · “general” uses the standard defaults</span><button class="btn primary" data-act="qf-fill">Fill invoice</button></div>${res}
   </div></section>`;
 }
 
@@ -1495,14 +1530,14 @@ function customersSheet(){
 /* ───────────── rate card editor ───────────── */
 function rateCardSheet(){
   const rows = (card, kind) => Object.entries(card).sort((a, b) => { const [m1, i1] = a[0].split('x').map(Number), [m2, i2] = b[0].split('x').map(Number); return m1 - m2 || i1 - i2; })
-    .map(([k, v]) => rcRow(kind, ...k.split('x'), v.price, v.box)).join('');
+    .map(([k, v]) => rcRow(kind, ...k.split('x'), v.price, v.box, v.pop)).join('');
   const sh = rcHost(`<h2>Rate card</h2><p>Prices fill in automatically when you pick a size. Saved on this device. Invoices you already made keep their prices.</p>
   <div class="rc-grid" id="rcGrid">
     <div class="ttl">Paper straws <small>· 1 packet = 50 straws</small></div>
-    <span class="hd">mm</span><span class="hd">inch</span><span class="hd">₹ / packet</span><span class="hd">packets / box</span><span></span>
+    <span class="hd">mm</span><span class="hd">inch</span><span class="hd">₹ / packet</span><span class="hd">packets / box</span><span class="hd pophd">Popular</span><span></span>
     ${rows(RATE_CARD, 'plain')}<button class="link addrow" data-rc-add="plain">+ Add size</button>
     <div class="ttl">Individually wrapped <small>· 1 packet = ${WRAP_STRAWS} straws</small></div>
-    <span class="hd">mm</span><span class="hd">inch</span><span class="hd">₹ / packet</span><span class="hd">packets / box</span><span></span>
+    <span class="hd">mm</span><span class="hd">inch</span><span class="hd">₹ / packet</span><span class="hd">packets / box</span><span class="hd pophd">Popular</span><span></span>
     ${rows(WRAP_CARD, 'wrap')}<button class="link addrow" data-rc-add="wrap">+ Add size</button>
   </div>
   <div class="rc-meta"><label>Rates as of<span class="auto-date">${esc(monthYear())} <small>· updates by itself every month</small></span><input type="hidden" id="rcAsOf" value=""></label><label>Minimum order<input id="rcMoq" value="${esc(RC_META.moq)}" placeholder="10 boxes"></label></div>
@@ -1513,8 +1548,10 @@ function rateCardSheet(){
   sh.classList.add('wide');
   sh.onclick = e => {
     const add = e.target.closest('[data-rc-add]'), del = e.target.closest('[data-rc-del]');
-    if (add){ add.insertAdjacentHTML('beforebegin', rcRow(add.dataset.rcAdd, '', '8', '', '')); add.previousElementSibling.previousElementSibling.previousElementSibling.previousElementSibling.previousElementSibling.focus(); }
-    if (del){ let n = del; const kill = [del]; for (let j = 0; j < 4; j++){ n = n.previousElementSibling; kill.push(n); } kill.forEach(x => x.remove()); }
+    const star = e.target.closest('[data-rc-pop]');
+    if (star){ const on = !star.classList.contains('on'); star.classList.toggle('on', on); star.setAttribute('aria-checked', on); }
+    if (add){ add.insertAdjacentHTML('beforebegin', rcRow(add.dataset.rcAdd, '', '8', '', '')); let n = add; for (let j = 0; j < 6; j++) n = n.previousElementSibling; n.focus(); }
+    if (del){ let n = del; const kill = [del]; for (let j = 0; j < 5; j++){ n = n.previousElementSibling; kill.push(n); } kill.forEach(x => x.remove()); }
   };
   sh.querySelector('[data-sheet=cancel]').onclick = () => { sh.classList.remove('wide'); sh.onclick = null; closeSheet(); };
   sh.querySelector('[data-sheet=reset]').onclick = () => confirmSheet('Reset the rate card?', 'All sizes and prices go back to the original list.', 'Reset', () => {
@@ -1527,11 +1564,12 @@ function rateCardSheet(){
       const [kind, f] = el.dataset.rc.split('.'), row = +el.dataset.row;
       (out[kind]._rows ??= {})[row] ??= {}; out[kind]._rows[row][f] = el.value.trim();
     });
+    sh.querySelectorAll('[data-rc-pop]').forEach(el => { const r = out[el.dataset.kind]._rows?.[+el.dataset.row]; if (r) r.pop = el.classList.contains('on'); });
     for (const kind of ['plain', 'wrap']) for (const r of Object.values(out[kind]._rows || {})){
       if (!r.mm && !r.inch && !r.price && !r.box) continue;
       const mm = num(r.mm), inch = num(r.inch), price = num(r.price), box = num(r.box);
       if (!(mm > 0 && inch > 0 && box > 0) || r.price === '') { bad.push(`${r.mm || '?'} × ${r.inch || '?'}`); continue; }
-      out[kind][`${+mm}x${+inch}`] = { price, box };
+      out[kind][`${+mm}x${+inch}`] = { price, box, pop:!!r.pop };
     }
     if (bad.length && !silent){ toast(`Fill in mm, inch, price and packets for: ${bad.join(', ')}`, 4500); return null; }
     delete out.plain._rows; delete out.wrap._rows;
@@ -1567,8 +1605,8 @@ function rateCardDoc(){
   const money = x => '₹' + (Math.round(x * 100) / 100).toLocaleString('en-IN', { minimumFractionDigits: Number.isInteger(Math.round(x * 100) / 100) ? 0 : 2, maximumFractionDigits: 2 });
   const order = card => Object.entries(card).sort((a, b) => { const [m1, i1] = a[0].split('x').map(Number), [m2, i2] = b[0].split('x').map(Number); return m1 - m2 || i1 - i2; });
   const head = `<tr><th>Size<small>thickness × length</small></th><th>Packet price<small>1 packet (excluding GST)</small></th><th>Packets<small>in 1 box</small></th><th>Straws<small>in 1 box</small></th><th class="hl">Box price<small>1 box (excluding GST)</small></th><th>Straw price<small>works out to</small></th></tr>`;
-  const rows = (card, spp) => order(card).map(([k, v]) => { const [mm, inch] = k.split('x');
-    return `<tr><td class="sz"><b>${mm} mm</b><span>×</span><b>${inch} inches</b></td><td class="num"><b>${money(v.price)}</b><small>${spp} straws</small></td><td class="num">${v.box.toLocaleString('en-IN')}<small>packets</small></td><td class="num">${(v.box * spp).toLocaleString('en-IN')}<small>straws</small></td><td class="num hl"><b>${money(v.price * v.box)}</b><small>per box</small></td><td class="num">₹${(v.price / spp).toFixed(2)}<small>per straw</small></td></tr>`; }).join('');
+  const rows = (card, spp) => order(card).map(([k, v], i, all) => { const [mm, inch] = k.split('x'), newDia = i > 0 && all[i - 1][0].split('x')[0] !== mm;
+    return `<tr class="${newDia ? 'dv' : ''}${v.pop ? ' pp' : ''}"><td class="sz"><span class="szw"><i class="pst${v.pop ? '' : ' off'}"><svg viewBox="0 0 24 24"><path d="M12 2.8l2.75 5.95 6.5.72-4.85 4.4 1.36 6.4L12 17l-5.76 3.27 1.36-6.4-4.85-4.4 6.5-.72z"/></svg></i><b>${mm} mm</b><span class="x">×</span><b>${inch} inches</b></span></td><td class="num"><b>${money(v.price)}</b><small>${spp} straws</small></td><td class="num">${v.box.toLocaleString('en-IN')}<small>packets</small></td><td class="num">${(v.box * spp).toLocaleString('en-IN')}<small>straws</small></td><td class="num hl"><b>${money(v.price * v.box)}</b><small>per box</small></td><td class="num">₹${(v.price / spp).toFixed(2)}<small>per straw</small></td></tr>`; }).join('');
   const sec = (title, tag, card, spp) => Object.keys(card).length ? `<h2>${title} <span class="tag">${tag}</span></h2><table>${head}${rows(card, spp)}</table>` : '';
   const moq = (RC_META.moq || '').trim(), asOf = (RC_META.asOf || '').trim() || monthYear();
   return `<div class="rcp">
@@ -1580,12 +1618,14 @@ function rateCardDoc(){
   ${sec('Paper Straws', '1 packet = 50 straws', RATE_CARD, 50)}
   ${sec('Paper Straws, Individually Wrapped', `1 packet = ${WRAP_STRAWS} wrapped straws`, WRAP_CARD, WRAP_STRAWS)}
   ${(RC_META.notes || '').trim() ? `<div class="cmt"><b>Notes</b>${esc(RC_META.notes.trim())}</div>` : ''}
+  ${[...Object.values(RATE_CARD), ...Object.values(WRAP_CARD)].some(v => v.pop) ? '<div class="pkey"><i class="pst"><svg viewBox="0 0 24 24"><path d="M12 2.8l2.75 5.95 6.5.72-4.85 4.4 1.36 6.4L12 17l-5.76 3.27 1.36-6.4-4.85-4.4 6.5-.72z"/></svg></i>Popular · our most ordered sizes</div>' : ''}
   <div class="notes"><div><b>Terms</b><br><b>All prices in ₹, excluding GST @ 18%.</b>${moq ? ` Minimum order ${esc(moq)}.` : ''}<br>Ex-factory rates. Freight not included, paid by the customer to the transport company / Porter, or self pickup.</div><div style="text-align:right;flex:none"><b>Rates may change.</b><br>Please confirm before ordering.<br>HSN 48070010</div></div>
 </div>`;
 }
 function fitCard(pg){
   pg.classList.remove('nohow', 'tight'); pg.style.setProperty('--k', 1); pg.style.setProperty('--f', 1); pg.style.height = '';
-  const over = () => pg.scrollHeight > 1124;
+  /* too full if anything runs past the bottom margin, not only past the page edge */
+  const over = () => { const l = pg.lastElementChild, pb = parseFloat(getComputedStyle(pg).paddingBottom) || 0; return pg.scrollHeight > 1124 || (l && l.offsetTop + l.offsetHeight > pg.clientHeight - pb + .5); };
   const r = { how:true, k:1, f:1 };
   if (!over()) return r;
   pg.classList.add('nohow'); r.how = false; if (!over()) return r;
@@ -1779,9 +1819,9 @@ function plasticSheet(){
   sh.querySelectorAll('[data-sheet=plpng],[data-sheet=plpdf]').forEach(b => b.onclick = async () => { if (!commit()) return; b.disabled = true; try { await exportRateCard(b.dataset.sheet.slice(2), 'plastic'); } finally { b.disabled = false; } });
 }
 let rcSeq = 0;
-function rcRow(kind, mm, inch, price, box){
+function rcRow(kind, mm, inch, price, box, pop){
   const r = rcSeq++, inp = (f, v, l) => `<input data-rc="${kind}.${f}" data-row="${r}" inputmode="decimal" value="${esc(v)}" aria-label="${l}">`;
-  return `${inp('mm', mm, 'mm')}${inp('inch', inch, 'inches')}${inp('price', price, 'Price per packet')}${inp('box', box, 'Packets per box')}<button class="icon danger" data-rc-del title="Remove size" aria-label="Remove size">${typeof ic === 'function' ? ic('trash', 14) : '×'}</button>`;
+  return `${inp('mm', mm, 'mm')}${inp('inch', inch, 'inches')}${inp('price', price, 'Price per packet')}${inp('box', box, 'Packets per box')}<button class="star${pop ? ' on' : ''}" data-rc-pop data-row="${r}" data-kind="${kind}" role="checkbox" title="Popular: shows a star on the rate card" aria-label="Popular" aria-checked="${!!pop}">★</button><button class="icon danger" data-rc-del title="Remove size" aria-label="Remove size">${typeof ic === 'function' ? ic('trash', 14) : '×'}</button>`;
 }
 
 /* ───────────── check before export ───────────── */
