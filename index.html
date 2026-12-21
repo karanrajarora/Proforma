@@ -1201,8 +1201,20 @@ function qfCustomer(src, t){
 function parseOrder(text){
   const out = { customer:'', address:null, number:null, date:null, tint:null, items:[], extras:[], gst:null, taxRate:null, taxName:null,
     advance:null, dispatch:null, delivery:null, exMode:null, exText:null, roundOff:null, defaults:false, append:false, warnings:[], assumed:[], understood:0 };
-  let src = String(text || '').replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').trim();
-  if (!src) return out;
+  /* customer name marker: "N Topcare Hygiene N", "n-Topcare Hygiene", "N - Topcare - N" (any case) */
+  let raw = String(text || '').replace(/[\u2018\u2019]/g, "'"), nName = '';
+  raw = raw.split(/\n/).map(line => {
+    if (nName) return line;
+    let m = /(^|[\s,;])n\s*[-:]?\s+(\S.*\S|\S)\s+-?\s*n(?=$|[\s,;.])/i.exec(line)          // N name N
+         || /(^|[\s,;])n\s*[-:]?\s*(\S.*\S|\S)\s*-\s*n(?=$|[\s,;.])/i.exec(line)            // N-name-N
+         || /(^|[\s,;])n\s*[-:]\s*([^,;\n]+?)(?=\s*(?:[,;]|$|\s\d+(?:\.\d+)?\s*(?:boxes|box|pet+(?:y|i|ies|is)|packets?|pkts?|pks?|cartons?)\b))/i.exec(line); // n-name
+    if (!m) return line;
+    nName = m[2].replace(/^[\s:-]+|[\s:-]+$/g, '').trim();
+    return line.slice(0, m.index) + m[1] + ' ' + line.slice(m.index + m[0].length);
+  }).join('\n');
+  let src = raw.replace(/\s+/g, ' ').trim();
+  if (nName){ out.customer = nName === nName.toLowerCase() ? qfCap(nName) : nName; }
+  if (!src) return nName ? (out.understood = 1, out) : out;
   out.append = /^(?:please\s+)?(?:add|also add|plus|and add)\b/i.test(src);
   src = src.replace(/^(?:please\s+|plz\s+)?(?:make|create|generate|prepare|do|write|start)\s+(?:me\s+)?(?:a\s+|an\s+|the\s+|one\s+)?(?:new\s+)?(?:proforma\s+)?(?:invoice|pi|pro forma)?\s*/i, '').replace(/^(?:please\s+|plz\s+)?(?:add|also add)\s+/i, '');
   let t = src.toLowerCase();
@@ -1245,8 +1257,9 @@ function parseOrder(text){
   if (t.length !== src.length) src = t;
 
   /* customer */
-  const c = qfCustomer(src, t);
-  if (c){
+  const c = nName ? null : qfCustomer(src, t);
+  if (nName){ /* name already set from the N … N marker */ }
+  else if (c){
     out.customer = c.name;
     t = t.slice(0, c.from) + ' '.repeat(c.to - c.from) + t.slice(c.to);
   } else {
