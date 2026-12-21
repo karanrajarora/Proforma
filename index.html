@@ -139,6 +139,8 @@ body.desktop .app.noside .toolbar{padding-left:84px}
 .rcws .wv{display:none}
 #btnRateCards{color:var(--accent);font-weight:600}
 .rc-meta .my{display:flex;gap:6px}
+.rc-meta .auto-date{height:30px;display:flex;align-items:center;gap:6px;padding:0 10px;border-radius:7px;background:var(--bg-2);color:var(--text);font-size:13px;white-space:nowrap;overflow:hidden}
+.rc-meta .auto-date small{color:var(--text-3);font-size:11px;overflow:hidden;text-overflow:ellipsis}
 .rc-meta .my select{flex:1;min-width:0;height:30px;border-radius:7px;background:var(--bg-3);color:var(--text);border:0;padding:0 8px;font:inherit;font-size:13px}
 .rc-meta .my select:last-of-type{flex:.7}
 #btnRateCards{white-space:nowrap}#btnRateCards .sm{display:none}
@@ -1455,7 +1457,7 @@ function rateCardSheet(){
     <span class="hd">mm</span><span class="hd">inch</span><span class="hd">₹ / packet</span><span class="hd">packets / box</span><span></span>
     ${rows(WRAP_CARD, 'wrap')}<button class="link addrow" data-rc-add="wrap">+ Add size</button>
   </div>
-  <div class="rc-meta"><label>Rates as of${myPicker('rcAsOf', RC_META.asOf)}</label><label>Minimum order<input id="rcMoq" value="${esc(RC_META.moq)}" placeholder="10 boxes"></label></div>
+  <div class="rc-meta"><label>Rates as of<span class="auto-date">${esc(monthYear())} <small>· updates by itself every month</small></span><input type="hidden" id="rcAsOf" value=""></label><label>Minimum order<input id="rcMoq" value="${esc(RC_META.moq)}" placeholder="10 boxes"></label></div>
   <label class="rc-notes">Notes on the rate card <small>(optional, printed at the bottom)</small><textarea id="rcNotes" rows="2" placeholder="Leave blank for none">${esc(RC_META.notes || '')}</textarea></label>
   <div class="rc-exp"><span>Make a rate card to share</span><button class="btn" data-sheet="rcpng">PNG</button><button class="btn" data-sheet="rcpdf">PDF</button></div>
   <div class="rc-exp pl"><span><b>Plastic Straws</b> rate card</span><button class="btn" data-sheet="plastic">Edit &amp; make</button></div>
@@ -1523,7 +1525,7 @@ function rateCardDoc(){
   const moq = (RC_META.moq || '').trim(), asOf = (RC_META.asOf || '').trim() || monthYear();
   return `<div class="rcp">
   <div class="top"><div class="brand">${markSVG('', '#262626')}<div><b>STATE EXPRESS INDUSTRIES</b><span>42/33 DLF Industrial Area, Kirti Nagar, Delhi 110015<br>GST: 07AEVFS7679J1ZT · strawsindia.com</span></div></div>
-  <div class="title"><h1>Rate Card</h1><span>Paper straws · Rates as of ${esc(asOf)}</span></div></div>
+  <div class="title"><h1>Rate Card</h1><span>Paper straws · Rates as of ${esc(monthYear())}</span></div></div>
   <div class="rbar"></div>
   <div class="key">${moq ? `<div class="moq"><big>MOQ ${esc(moq)}</big><small>Minimum order<br>quantity</small></div>` : ''}<div class="gst"><big>+18% GST</big><small>All prices below are<br>excluding GST</small></div></div>
   <div class="how"><div><b>Packet</b>Regular: 50 straws in a packet. Individually wrapped: ${WRAP_STRAWS} straws.</div><div><b>Box</b>Straws ship in boxes. Packets per box depend on the size.</div><div><b>Price</b>Rates are per packet. Box price = packet price × packets in a box.</div></div>
@@ -1628,7 +1630,7 @@ async function exportRateCard(kind, which){
       pdf.addImage(canvas.toDataURL('image/jpeg', .95), 'JPEG', 0, 0, 210, hmm);
       blob = pdf.output('blob');
     } else blob = await toBlob(canvas, 'image/png');
-    const name = `${plastic ? 'Plastic Straws' : 'State Express'} Rate Card ${((plastic ? PL_META.asOf : RC_META.asOf) || monthYear()).trim()}.${kind}`;
+    const name = `${plastic ? 'Plastic Straws' : 'State Express'} Rate Card ${monthYear()}.${kind}`;
     const file = new File([blob], name, { type: kind === 'pdf' ? 'application/pdf' : 'image/png' });
     $('#toast').classList.remove('on');
     if (isTouch() && navigator.canShare?.({ files:[file] })){
@@ -1674,7 +1676,7 @@ function plasticDoc(){
   const rows = PL.map(p => `<tr><td class="nm"><b>${esc(p.name)}</b>${p.sub ? `<small>${esc(p.sub)}</small>` : ''}</td><td class="sz">${plSize(p)}</td><td class="num">${p.spp.toLocaleString('en-IN')}<small>straws</small></td><td class="num">${p.ppj.toLocaleString('en-IN')}<small>packets</small></td><td class="num">${(p.spp * p.ppj).toLocaleString('en-IN')}<small>straws</small></td><td class="num"><b>${plMoney(p.rate)}</b><small>per packet</small></td><td class="num hl"><b>${plMoney(p.rate * p.ppj)}</b><small>per jhal</small></td></tr>`).join('');
   const notes = (PL_META.notes || '').trim();
   return `<div class="pcp" style="--k:1">
-  <div class="top"><img src="${PL_LOGO}" alt=""><div class="t"><b>PLASTIC STRAWS</b><i>for Handicraft Use &amp; Export Purposes</i><span>plasticstraws.in</span></div><div class="r"><h1>Rate Card</h1><span>Rates as of ${esc((PL_META.asOf || '').trim() || monthYear())}</span></div></div>
+  <div class="top"><img src="${PL_LOGO}" alt=""><div class="t"><b>PLASTIC STRAWS</b><i>for Handicraft Use &amp; Export Purposes</i><span>plasticstraws.in</span></div><div class="r"><h1>Rate Card</h1><span>Rates as of ${esc(monthYear())}</span></div></div>
   <div class="pbar"></div>
   <div class="how"><div><b>Packet</b>Straws are packed in packets. The count per packet depends on the product.</div><div><b>Jhal</b>Packets ship in a jhal (bag). Packets per jhal depend on the product.</div><div><b>Price</b>Rates are per packet. Jhal rate = packet rate × packets in a jhal.</div></div>
   <h2>Plastic Straws <span class="tag">Rates per packet and per jhal</span></h2>
@@ -1693,7 +1695,7 @@ function plasticSheet(){
   const sh = rcHost(`<h2>Plastic Straws rate card</h2><p>Change names, sizes, packing and rates, or add a product. The jhal rate works itself out. Saved on this device.</p>
   <div class="pl-list" id="plList">${PL.map(plItemHTML).join('')}</div>
   <button class="link" data-pl-add style="margin:-4px 0 12px">+ Add product</button>
-  <div class="rc-meta"><label>Rates as of${myPicker('plAsOf', PL_META.asOf)}</label></div>
+  <div class="rc-meta"><label>Rates as of<span class="auto-date">${esc(monthYear())} <small>· updates by itself every month</small></span><input type="hidden" id="plAsOf" value=""></label></div>
   <label class="rc-notes">Notes on the rate card <small>(optional, printed at the bottom)</small><textarea id="plNotes" rows="2" placeholder="Leave blank for none">${esc(PL_META.notes || '')}</textarea></label>
   <div class="rc-exp"><span>Make the Plastic Straws rate card</span><button class="btn" data-sheet="plpng">PNG</button><button class="btn" data-sheet="plpdf">PDF</button></div>
   <div class="actions"><button class="btn" data-sheet="reset" style="margin-right:auto">Reset to original</button><button class="btn" data-sheet="cancel">Close</button><button class="btn primary" data-sheet="save">Save</button></div>`);
