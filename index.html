@@ -105,14 +105,20 @@ body.desktop .app.noside .toolbar{padding-left:84px}
 .rc-grid input{width:100%;min-width:0;height:28px;border-radius:7px;background:var(--bg-3);text-align:center;color:var(--text);border:0;font:inherit;font-size:13px}
 .rc-grid .icon{width:28px;height:28px;background:transparent;color:var(--text-3)}
 .rc-grid .icon:hover{color:var(--danger)}
+.rc-grid .icon{border:0;outline:0;box-shadow:none}
 .sheet .list-rows .icon{width:32px;height:32px;background:transparent;color:var(--text-3)}
 .rc-grid .addrow{grid-column:1/-1;justify-self:start}
 .rc-meta{display:flex;gap:10px;margin:-2px 0 10px}
-.rc-meta label{flex:1;display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--text-3)}
-.rc-meta input{height:30px;border-radius:7px;background:var(--bg-3);color:var(--text);border:0;padding:0 10px;font:inherit;font-size:13px}
+.rc-meta label{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--text-3)}
+.rc-meta input{width:100%;min-width:0;box-sizing:border-box;height:30px;border-radius:7px;background:var(--bg-3);color:var(--text);border:0;padding:0 10px;font:inherit;font-size:13px}
 .rc-exp{display:flex;align-items:center;gap:8px;background:var(--bg-1);border-radius:10px;padding:8px 10px 8px 12px;margin-bottom:12px;font-size:12.5px;color:var(--text-2)}
 .rc-exp span{flex:1}
 .rc-exp.pl b{color:#7aa2f0}
+/* Plastic Straws screens use blue instead of the State Express orange */
+.sheet.blue,.rc-exp.pl{--accent:#4a7fe0;--accent-2:#6f9af0}
+.sheet.blue input:focus,.sheet.blue .pl-grid input:focus{outline:none;box-shadow:0 0 0 2px rgba(74,127,224,.7)}
+.rc-exp.pl{background:rgba(74,127,224,.12)}
+.rc-exp.pl .btn{background:#4a7fe0;color:#fff}
 .pl-grid{display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr 1fr;gap:6px 8px;align-items:center;background:var(--bg-1);border-radius:10px;padding:10px 12px;margin-bottom:12px}
 .pl-grid .hd{font-size:11px;color:var(--text-3)}
 .pl-grid .nm{font-size:13px;font-weight:600;color:var(--text);line-height:1.2}.pl-grid .nm small{display:block;font-weight:400;font-size:11px;color:var(--text-3)}
@@ -1480,6 +1486,7 @@ async function exportRateCard(kind, which){
     $('#toast').classList.remove('on');
     if (isTouch() && navigator.canShare?.({ files:[file] })){
       openSheet(`<h2>Rate card is ready</h2><p>${esc(name)}. Tap Share to save it or send it.</p><div class="actions"><button class="btn" data-sheet="cancel">Close</button><button class="btn primary" data-sheet="share">Share</button></div>`);
+      if (plastic) $('#sheet').classList.add('blue');
       $('#sheet').querySelector('[data-sheet=cancel]').onclick = closeSheet;
       $('#sheet').querySelector('[data-sheet=share]').onclick = async () => {
         try { await navigator.share({ files:[file], title:name }); closeSheet(); }
@@ -1526,7 +1533,7 @@ function plasticSheet(){
   <div class="rc-meta"><label>Rates as of<input id="plAsOf" value="${esc(PL_META.asOf || monthYear())}"></label></div>
   <div class="rc-exp"><span>Make the Plastic Straws rate card</span><button class="btn" data-sheet="plpng">PNG</button><button class="btn" data-sheet="plpdf">PDF</button></div>
   <div class="actions"><button class="btn" data-sheet="reset" style="margin-right:auto">Reset to original</button><button class="btn" data-sheet="cancel">Close</button><button class="btn primary" data-sheet="save">Save</button></div>`);
-  const sh = $('#sheet'); sh.classList.add('wide'); sh.querySelector('[data-sheet=cancel]').focus();
+  const sh = $('#sheet'); sh.classList.add('wide', 'blue'); sh.querySelector('[data-sheet=cancel]').focus();
   const read = () => {
     const bad = [], out = PL.map(p => ({ ...p }));
     sh.querySelectorAll('[data-pl]').forEach(el => { const [id, f] = el.dataset.pl.split('.'); const v = num(el.value); const p = out.find(x => x.id === id);
@@ -1538,7 +1545,7 @@ function plasticSheet(){
   const commit = () => { const out = read(); if (!out) return false; PL = out; PL_META.asOf = $('#plAsOf').value.trim(); savePlastic(); return true; };
   sh.querySelector('[data-sheet=cancel]').onclick = closeSheet;
   sh.querySelector('[data-sheet=save]').onclick = () => { if (commit()){ closeSheet(); toast('Plastic Straws rates saved'); } };
-  sh.querySelector('[data-sheet=reset]').onclick = () => confirmSheet('Reset Plastic Straws rates?', 'Packing and rates go back to the original list.', 'Reset', () => { try { localStorage.removeItem(PL_KEY); } catch {} loadPlastic(); toast('Plastic Straws rates reset'); });
+  sh.querySelector('[data-sheet=reset]').onclick = () => { confirmSheet('Reset Plastic Straws rates?', 'Packing and rates go back to the original list.', 'Reset', () => { try { localStorage.removeItem(PL_KEY); } catch {} loadPlastic(); toast('Plastic Straws rates reset'); }); $('#sheet').classList.add('blue'); };
   sh.querySelectorAll('[data-sheet=plpng],[data-sheet=plpdf]').forEach(b => b.onclick = async () => { if (!commit()) return; b.disabled = true; try { await exportRateCard(b.dataset.sheet.slice(2), 'plastic'); } finally { b.disabled = false; } });
 }
 let rcSeq = 0;
