@@ -132,6 +132,8 @@ body.desktop .app.noside .toolbar{padding-left:84px}
 .rc-grid .ttl{grid-column:1/-1;font-size:12.5px;font-weight:600;color:var(--text);margin-top:4px}
 .rc-grid .ttl small{font-weight:400;color:var(--text-3)}
 .rc-grid input{width:100%;min-width:0;height:28px;border-radius:7px;background:var(--bg-3);text-align:center;color:var(--text);border:0;font:inherit;font-size:13px}
+.icon{width:30px;height:30px;border:0;border-radius:8px;background:transparent;color:var(--text-2);display:inline-grid;place-items:center;padding:0;flex:0 0 auto}.icon svg{display:block}
+.icon:hover{background:var(--bg-3)}.icon.danger:hover{color:var(--danger)}
 .rc-grid .icon{width:28px;height:28px;background:transparent;color:var(--text-3)}
 .rc-grid .icon:hover{color:var(--danger)}
 .rc-grid .star{justify-self:center;width:24px;height:24px;border:1.5px solid var(--text-3);border-radius:6px;background:transparent;color:transparent;font-size:13px;line-height:1;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center}
@@ -185,6 +187,7 @@ body.desktop .app.noside .toolbar{padding-left:84px}
   .rcws>header{flex-wrap:wrap;row-gap:8px}.rcws>header b{display:none}
   .ws-pv{padding:12px}
 }
+.rcws.measure .ws-pv{display:block!important;position:fixed!important;left:-10000px;top:0;visibility:hidden}
 .rc-notes{display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--text-3);margin:-2px 0 10px}
 .rc-notes small{font-size:11px}
 .rc-notes textarea{width:100%;box-sizing:border-box;min-height:52px;border-radius:7px;background:var(--bg-3);color:var(--text);border:0;padding:8px 10px;font:inherit;font-size:13px;resize:vertical}
@@ -305,14 +308,14 @@ body.desktop .app.noside .toolbar{padding-left:84px}
 .csug button{display:block;width:100%;text-align:left;border:0;background:none;color:var(--text);padding:9px 10px;border-radius:8px;font:inherit;cursor:pointer}
 .csug button:hover,.csug button:active{background:var(--bg-3)}
 .csug b{display:block;font-size:14px;font-weight:600}.csug small{display:block;font-size:11.5px;color:var(--text-3);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.qf-q{width:32px;height:32px;padding:0;border-radius:50%;background:var(--bg-3);border:1px solid var(--line);color:var(--text);font-weight:700;font-size:15px;flex:0 0 auto}
+.qf-q{width:32px;height:32px;min-width:32px;padding:0;justify-content:center;line-height:1;border-radius:50%;background:var(--bg-3);border:1px solid var(--line);color:var(--text);font-weight:700;font-size:15px;flex:0 0 auto}
 .qf-q.on{background:var(--accent);color:#fff;border-color:var(--accent)}
-.qf-help{margin:0 14px 10px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg-1,rgba(127,127,127,.06))}
+.qf-help{margin:0 14px 10px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg-1)}
 .qf-help.hide{display:none}
 .qfh-t{font-weight:700;font-size:13px;margin-bottom:8px}.qfh-t small{font-weight:400;color:var(--text-3);margin-left:6px}
-.qfh-ex{font:500 12.5px/1.6 ui-monospace,Menlo,monospace;background:rgba(127,127,127,.1);border-radius:8px;padding:8px 10px;margin-bottom:10px}
-.qfh-g{display:grid;gap:6px}.qfh-g div{display:grid;grid-template-columns:minmax(120px,42%) 1fr;gap:10px;font-size:12px;align-items:baseline}
-.qfh-g code{font:600 12px ui-monospace,Menlo,monospace;color:var(--accent)}.qfh-g span{color:var(--text-2)}
+.qfh-ex{font:500 12.5px/1.6 ui-monospace,Menlo,monospace;background:var(--bg-3);border-radius:8px;padding:8px 10px;margin-bottom:10px}
+.qfh-g{display:grid;grid-template-columns:max-content 1fr;gap:8px 14px;font-size:12px;align-items:baseline}.qfh-g>div{display:contents}
+.qfh-g code{font:600 12px ui-monospace,Menlo,monospace;color:var(--accent);white-space:nowrap}.qfh-g span{color:var(--text-2);line-height:1.4}.qfh-g span code{font-weight:500;white-space:normal}
 .qf-res{padding:10px 14px 12px;border-top:1px solid var(--line);font-size:12.5px;line-height:1.5;color:var(--text-2)}
 .qf-res ul{margin:4px 0 0;padding:0;list-style:none}
 .qf-res li{padding:2px 0}
@@ -1544,7 +1547,7 @@ function qfHTML(){
   }
   return `<section class="group"><h3>Quick fill</h3><div class="card">
     <div class="row full ta"><textarea id="qf-text" rows="4" spellcheck="false" placeholder="Type or dictate. Example: 5 boxes of 8 mm 8 inch mix, 3 boxes of 6 mm 8 inch white, for Sharma Traders, round off">${esc(qf.text)}</textarea></div>
-    <div class="qf-help${qfHelpOpen ? '' : ' hide'}"><div class="qfh-t">Quick fill shortcuts <small>one item per line, in any order</small></div><div class="qfh-ex">N Topcare Hygiene N<br>5 88w<br>3 810m<br>advance 70%</div><div class="qfh-g"><div><code>N Topcare Hygiene N</code><span>Customer name. Also <code>n-Topcare</code>. A few letters are enough for a saved customer</span></div><div><code>5 88w</code><span>5 boxes · 8 mm × 8 inches · White</span></div><div><code>88w 5</code><span>Same thing, number after the size</span></div><div><code>3 810m · 2 108b</code><span>3 boxes 8 × 10 Mix · 2 boxes 10 × 8 Black</span></div><div><code>8x10 · 8 into 10</code><span>8 mm × 10 inches. First number is always mm</span></div><div><code>M · W · B</code><span>Mix · White · Black. No letter means Mix</span></div><div><code>10 packets 88w</code><span>Packets instead of boxes (petty / carton = box)</span></div><div><code>5 88w wrapped</code><span>Individually wrapped</span></div><div><code>5 88w at 11.5</code><span>Your own price per packet</span></div><div><code>advance 70%</code><span>Payment split; the rest goes before dispatch</span></div><div><code>freight 500</code><span>Adds a freight line (also packing, transport)</span></div><div><code>round off · no gst</code><span>Round the total · invoice without GST</span></div><div><code>address 12 Main Road, Delhi</code><span>Customer address</span></div><div><code>note urgent order</code><span>Note on the item</span></div><div><code>general</code><span>Use the standard defaults</span></div></div></div>
+    <div class="qf-help${qfHelpOpen ? '' : ' hide'}"><div class="qfh-t">Quick fill shortcuts <small>one item per line, in any order</small></div><div class="qfh-ex">N Topcare Hygiene N<br>5 88w<br>3 810m<br>advance 70%</div><div class="qfh-g"><div><code>N Topcare N</code><span>Customer name. A few letters are enough for a saved customer. Also <code>n-Topcare</code></span></div><div><code>5 88w</code><span>5 boxes · 8 mm × 8 inches · White</span></div><div><code>88w 5</code><span>Same thing, number after the size</span></div><div><code>3 810m</code><span>3 boxes · 8 × 10 · Mix</span></div><div><code>2 108b</code><span>2 boxes · 10 × 8 · Black</span></div><div><code>8x10 W</code><span>8 mm × 10 inches, White. First number is always mm. Also “8 into 10”</span></div><div><code>M / W / B</code><span>Mix · White · Black. No letter means Mix</span></div><div><code>10 pkt 88w</code><span>Packets instead of boxes (petty / carton = box)</span></div><div><code>5 88w wrapped</code><span>Individually wrapped</span></div><div><code>5 88w at 11.5</code><span>Your own price per packet</span></div><div><code>advance 70%</code><span>The rest is before dispatch</span></div><div><code>freight 500</code><span>Adds a freight line (also packing, transport)</span></div><div><code>round off</code><span>Round the total to whole rupees</span></div><div><code>no gst</code><span>Invoice without GST</span></div><div><code>address Karol Bagh</code><span>Customer address</span></div><div><code>note urgent order</code><span>Note on the item</span></div><div><code>general</code><span>Use the standard defaults</span></div></div></div>
     <div class="qf-bar"><span>Tap Fill invoice · ⌘/Ctrl + Enter on a keyboard</span><button class="btn qf-q${qfHelpOpen ? ' on' : ''}" data-act="qf-help" title="Shortcuts" aria-label="Quick fill shortcuts">?</button><button class="btn primary" data-act="qf-fill">Fill invoice</button></div>${res}
   </div></section>`;
 }
@@ -1593,20 +1596,27 @@ function custResolve(q){
 /* small suggestion list under a box */
 let SUG = null;
 function sugHide(){ if (SUG){ SUG.remove(); SUG = null; } }
+function sugPlace(d){
+  /* keep the list under its box, or above it when the keyboard leaves no room below */
+  const r = d._a.getBoundingClientRect(), vh = window.visualViewport ? visualViewport.height + visualViewport.offsetTop : innerHeight;
+  if (r.bottom < 0 || r.top > vh){ sugHide(); return; }
+  const h = d.offsetHeight, below = vh - r.bottom;
+  d.style.left = Math.max(8, r.left) + 'px'; d.style.width = Math.min(r.width, innerWidth - 16) + 'px';
+  d.style.top = (below < h + 12 && r.top > h + 12 ? r.top - h - 6 : r.bottom + 6) + 'px';
+}
 function sugShow(anchor, list, pick){
   sugHide(); if (!list.length) return;
   const r = anchor.getBoundingClientRect(), d = document.createElement('div');
   d.className = 'csug'; d.setAttribute('role', 'listbox');
   d.innerHTML = list.map((c, i) => `<button type="button" role="option" data-i="${i}"><b>${esc(c.name)}</b>${c.address ? `<small>${esc(c.address.split('\n')[0])}</small>` : ''}</button>`).join('');
-  document.body.appendChild(d);
-  const h = d.offsetHeight, below = innerHeight - r.bottom;
-  d.style.left = Math.max(8, r.left) + 'px'; d.style.width = Math.min(r.width, innerWidth - 16) + 'px';
-  d.style.top = (below < h + 12 && r.top > h + 12 ? r.top - h - 6 : r.bottom + 6) + 'px';
+  document.body.appendChild(d); d._a = anchor; sugPlace(d);
   d.addEventListener('pointerdown', e => { const b = e.target.closest('[data-i]'); if (!b) return; e.preventDefault(); const c = list[+b.dataset.i]; sugHide(); pick(c); });
   SUG = d;
 }
-addEventListener('scroll', e => { if (SUG && !SUG.contains(e.target)) sugHide(); }, true);
-addEventListener('resize', sugHide);
+addEventListener('scroll', e => { if (SUG && !SUG.contains(e.target)) sugPlace(SUG); }, true);
+addEventListener('resize', () => SUG && sugPlace(SUG));
+window.visualViewport?.addEventListener('resize', () => SUG && sugPlace(SUG));
+window.visualViewport?.addEventListener('scroll', () => SUG && sugPlace(SUG));
 function pickCustomer(c){
   if (!cur) return;
   cur.customer = c.name; const i = $('#f-customer'); if (i) i.value = c.name;
@@ -1625,6 +1635,7 @@ function qfNameAt(ta){
   if (!m || /\s-?\s*n(?:\s|$)/i.test(m[3]) || custNorm(m[3]).length < 2) return null;
   return { from: ls + m.index + m[1].length, to: pos, q: m[3] };
 }
+function qfGrow(ta){ if (!ta) return; ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight + 2, 320) + 'px'; }
 function qfSuggest(ta){
   const at = qfNameAt(ta); if (!at){ sugHide(); return; }
   sugShow(ta, custMatches(at.q).map(x => x.c), c => {
@@ -1745,6 +1756,7 @@ function fitCard(pg){
   /* too full if anything runs past the bottom margin, not only past the page edge */
   const over = () => { const l = pg.lastElementChild, pb = parseFloat(getComputedStyle(pg).paddingBottom) || 0; return pg.scrollHeight > 1124 || (l && l.offsetTop + l.offsetHeight > pg.clientHeight - pb + .5); };
   const r = { how:true, k:1, f:1 };
+  if (!pg.clientHeight) return r;
   if (!over()) return r;
   for (let k = 1; over() && k > .6; ){ k = Math.round((k - .05) * 100) / 100; pg.style.setProperty('--k', k); r.k = k; }
   if (!over()) return r;
@@ -1788,7 +1800,9 @@ function wsPreview(){
     const ed = $('#wsEd'), page = $('#wsPage'); if (!ed._draft) return;
     let html; try { html = ed._draft(); } catch { return; }
     page.innerHTML = html; const pg = page.firstElementChild; if (!pg) return;
-    const r = fitCard(pg);
+    /* on a phone the preview sits behind the Edit tab; lay it out off-screen so the one-page check can measure it */
+    const ws = $('#rcws'), hid = !$('#wsPv').getClientRects().length; if (hid) ws.classList.add('measure');
+    const r = fitCard(pg); if (hid) ws.classList.remove('measure');
     $('#wsNote').textContent = r.f < 1 ? 'Very long list: explainer boxes and small labels hidden, text a little smaller to keep one page.'
       : r.tight ? 'Long list: explainer boxes and the small grey labels under numbers are hidden to keep one page. Text size is unchanged.'
       : !r.how ? 'Long list: the three explainer boxes are hidden to keep everything on one page. Text size is unchanged.' : 'One A4 page';
@@ -2122,6 +2136,7 @@ function renderForm(){
     <div class="row"><label for="f-del">Delivery</label><span class="inline"><input class="sm" id="f-deltext" data-f="deliveryText" placeholder="–" value="${esc(v.deliveryText)}" ${v.delivery === 'custom' ? '' : 'hidden'} autocomplete="off"><select id="f-del" data-f="delivery">${DELIVERY.map(d => `<option value="${d}"${v.delivery === d ? ' selected' : ''}>${d} working days</option>`).join('')}<option value="custom"${v.delivery === 'custom' ? ' selected' : ''}>Other number of days…</option><option value="none"${v.delivery === 'none' ? ' selected' : ''}>Don’t show</option></select></span></div>
   </div></div><div class="hint" style="border:0;padding:8px 4px 0">A line with 0 or nothing in it is left off the invoice.</div></section>`;
   renderItems();
+  qfGrow($('#qf-text'));
 }
 function updateComputed(){
   const c = calc(cur);
@@ -2142,7 +2157,8 @@ function updateComputed(){
     const sum = a + d, both = String(cur.advance).trim() && String(cur.dispatch).trim();
     if (!shown(cur.advance) && !shown(cur.dispatch)) hint.textContent = 'Both empty, so this line is left off the invoice.';
     else if (both && Math.abs(sum - 100) > .001) hint.innerHTML = `<span class="warn">Percentages add up to ${+sum.toFixed(2)}%, not 100%.</span>`;
-    else hint.textContent = `${inr(r2(c.total * a / 100))} advance · ${inr(r2(c.total * d / 100))} before dispatch (shown here only).`;
+    else { const T = Math.round(c.total), aa = Math.round(T * a / 100), dd = Math.abs(sum - 100) < .001 && shown(cur.advance) ? T - aa : Math.round(T * d / 100), rs = x => '₹' + x.toLocaleString('en-IN');
+      hint.textContent = `${rs(aa)} advance · ${rs(dd)} before dispatch. Printed on the invoice.`; }
   }
 }
 function touchEdit(){
@@ -2403,7 +2419,7 @@ function setView(v){ $('#lite').classList.toggle('view-preview', v === 'preview'
   loadDraft(); if (!cur) cur = blankInvoice();
   const form = $('#form');
   form.addEventListener('input', onField); form.addEventListener('change', onField); form.addEventListener('click', onAct);
-  form.addEventListener('input', e => { if (e.target.id === 'qf-text'){ qf.text = e.target.value; qfSuggest(e.target); } if (e.target.id === 'f-customer') custBoxSuggest(e.target); });
+  form.addEventListener('input', e => { if (e.target.id === 'qf-text'){ qf.text = e.target.value; qfGrow(e.target); qfSuggest(e.target); } if (e.target.id === 'f-customer') custBoxSuggest(e.target); });
   form.addEventListener('focusin', e => { if (e.target.id === 'f-customer' && knownCustomers().length) custBoxSuggest(e.target); });
   form.addEventListener('focusout', e => { if (e.target.id === 'f-customer' || e.target.id === 'qf-text') setTimeout(() => { const a = document.activeElement; if (!a || (a.id !== 'f-customer' && a.id !== 'qf-text')) sugHide(); }, 120); });
   form.addEventListener('keydown', e => { if (SUG && e.key === 'Escape') sugHide(); });
