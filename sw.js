@@ -1,8 +1,8 @@
 /* Proforma web app: keep a copy so it opens with no internet.
    Online: always fetch the latest page first (updates arrive as usual).
    Offline or very slow: use the saved copy. Leaves /full/ alone. */
-const CACHE = 'proforma-web-v2';
-const FILES = ['./', './index.html', './apple-touch-icon-v6.png', './icon-192-v6.png'];
+const CACHE = 'proforma-web-v3';
+const FILES = ['./', './index.html', './apple-touch-icon-v6.png', './icon-192-v6.png', './icon-32-v6.png', './favicon-v6.ico', './manifest-v6.webmanifest'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).catch(() => {})); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('proforma-web-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
