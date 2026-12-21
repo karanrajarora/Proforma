@@ -250,7 +250,7 @@ body.desktop .app.noside .toolbar{padding-left:84px}
 .rcp .brand>div{height:64px;display:flex;flex-direction:column;justify-content:space-between}
 .rcp .brand b{font-size:22px;line-height:1;margin-top:3px}
 .rcp .brand span{font-size:11.5px;line-height:1.45}
-.rcp .title{height:64px;display:flex;flex-direction:column;justify-content:space-between}
+.rcp .title{height:64px;display:flex;flex-direction:column;justify-content:center;gap:7px}
 .rcp .title h1{line-height:1}
 .rcp .title span{line-height:1.45;display:block}
 .rcp .rbar{height:4px;background:#d97757;border-radius:2px;margin:20px 0 16px}
@@ -1126,10 +1126,11 @@ function itemLines(it){
 function paymentLines(inv){
   const L = [], a = shown(inv.advance), d = shown(inv.dispatch), parts = [];
   /* print the rupee amounts too; when the two add up to 100% the second is the remainder, so they always total exactly */
-  const total = calc(inv).total, aAmt = a && total > 0 ? r2(total * num(a) / 100) : 0;
-  const dAmt = d && total > 0 ? (a && Math.abs(num(a) + num(d) - 100) < .001 ? r2(total - aAmt) : r2(total * num(d) / 100)) : 0;
-  if (a) parts.push(`${a}% Advance${aAmt > 0 ? ` (${inr(aAmt)})` : ''}`);
-  if (d) parts.push(`${d}% Before Dispatch${dAmt > 0 ? ` (${inr(dAmt)})` : ''}`);
+  const total = Math.round(calc(inv).total), aAmt = a && total > 0 ? Math.round(total * num(a) / 100) : 0;
+  const dAmt = d && total > 0 ? (a && Math.abs(num(a) + num(d) - 100) < .001 ? total - aAmt : Math.round(total * num(d) / 100)) : 0;
+  const rs = x => '₹' + x.toLocaleString('en-IN');
+  if (a) parts.push(`${a}% Advance${aAmt > 0 ? ` (${rs(aAmt)})` : ''}`);
+  if (d) parts.push(`${d}% Before Dispatch${dAmt > 0 ? ` (${rs(dAmt)})` : ''}`);
   if (parts.length) L.push(parts.join('. '));
   if (inv.exMode === 'standard') L.push(EX_STD);
   else if (inv.exMode === 'custom' && (inv.exText || '').trim()) L.push(inv.exText.trim());
@@ -1642,7 +1643,9 @@ function fitCard(pg){
   const over = () => { const l = pg.lastElementChild, pb = parseFloat(getComputedStyle(pg).paddingBottom) || 0; return pg.scrollHeight > 1124 || (l && l.offsetTop + l.offsetHeight > pg.clientHeight - pb + .5); };
   const r = { how:true, k:1, f:1 };
   if (!over()) return r;
-  pg.classList.add('nohow'); r.how = false; if (!over()) return r;
+  for (let k = 1; over() && k > .6; ){ k = Math.round((k - .05) * 100) / 100; pg.style.setProperty('--k', k); r.k = k; }
+  if (!over()) return r;
+  pg.classList.add('nohow'); r.how = false; pg.style.setProperty('--k', 1); r.k = 1; if (!over()) return r;
   for (let k = 1; over() && k > .25; ){ k = Math.round((k - .05) * 100) / 100; pg.style.setProperty('--k', k); r.k = k; }
   if (over()){ pg.classList.add('tight'); r.tight = true; }
   for (let f = 1; over() && f > .6; ){ f = Math.round((f - .03) * 100) / 100; pg.style.setProperty('--f', f); r.f = f; }
