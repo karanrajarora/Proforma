@@ -1551,7 +1551,7 @@ function myPicker(id, val){
   const now = new Date(), m0 = String(val || '').trim().match(/^([A-Za-z]+)\s+(\d{4})$/);
   let mi = m0 ? MONTHS.findIndex(x => x.toLowerCase() === m0[1].toLowerCase()) : -1, y = m0 ? +m0[2] : now.getFullYear();
   if (mi < 0){ mi = now.getMonth(); y = now.getFullYear(); }
-  const ys = []; for (let k = Math.min(y, now.getFullYear() - 1); k <= Math.max(y, now.getFullYear() + 2); k++) ys.push(k);
+  const ys = []; for (let k = Math.min(y, now.getFullYear() - 1); k <= Math.max(y, 2036, now.getFullYear() + 2); k++) ys.push(k);
   return `<span class="my"><select data-my="${id}" data-part="m" aria-label="Month">${MONTHS.map((n, i) => `<option value="${i}"${i === mi ? ' selected' : ''}>${n}</option>`).join('')}</select><select data-my="${id}" data-part="y" aria-label="Year">${ys.map(k => `<option${k === y ? ' selected' : ''}>${k}</option>`).join('')}</select><input type="hidden" id="${id}" value="${MONTHS[mi]} ${y}"></span>`;
 }
 document.addEventListener('change', e => { const sel = e.target.closest('[data-my]'); if (!sel) return;
