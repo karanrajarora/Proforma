@@ -1094,8 +1094,11 @@ function itemLines(it){
 }
 function paymentLines(inv){
   const L = [], a = shown(inv.advance), d = shown(inv.dispatch), parts = [];
-  if (a) parts.push(`${a}% Advance`);
-  if (d) parts.push(`${d}% Before Dispatch`);
+  /* print the rupee amounts too; when the two add up to 100% the second is the remainder, so they always total exactly */
+  const total = calc(inv).total, aAmt = a && total > 0 ? r2(total * num(a) / 100) : 0;
+  const dAmt = d && total > 0 ? (a && Math.abs(num(a) + num(d) - 100) < .001 ? r2(total - aAmt) : r2(total * num(d) / 100)) : 0;
+  if (a) parts.push(`${a}% Advance${aAmt > 0 ? ` (${inr(aAmt)})` : ''}`);
+  if (d) parts.push(`${d}% Before Dispatch${dAmt > 0 ? ` (${inr(dAmt)})` : ''}`);
   if (parts.length) L.push(parts.join('. '));
   if (inv.exMode === 'standard') L.push(EX_STD);
   else if (inv.exMode === 'custom' && (inv.exText || '').trim()) L.push(inv.exText.trim());
