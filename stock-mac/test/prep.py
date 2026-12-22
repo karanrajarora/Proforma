@@ -5,4 +5,4 @@ h=open(os.path.join(d,os.environ.get('PAGE','../index.html'))).read();x='let lin
 open(os.path.join(d,'index.test.html'),'w').write((x+'window.__e=s=>eval(s);').join(h.rsplit(x,1)))
 U=lambda f:'data:image/'+('png' if f.endswith('png') else 'jpeg')+';base64,'+base64.b64encode(open(os.path.join(d,f),'rb').read()).decode()
 E=json.loads(r('expected.json'));one=r('one.js').replace('/*EXPECTED*/',json.dumps(E)).replace('/*PICS*/',json.dumps({f:U(f) for f in E}))
-for n,s in(('one',one),('two',r('two.js')),('three',r('three.js'))):open(os.path.join(d,n+'.run.js'),'w').write('while(!window.__e)await new Promise(r=>setTimeout(r,50));return await __e('+json.dumps('(async()=>{'+s+'})()')+');')
+for n,s in(('one',one),('two',r('two.js')),('three',r('three.js')),('four',r('four.js'))):open(os.path.join(d,n+'.run.js'),'w').write('while(!window.__e)await new Promise(r=>setTimeout(r,50));return await __e('+json.dumps('(async()=>{'+s+'})()')+');')

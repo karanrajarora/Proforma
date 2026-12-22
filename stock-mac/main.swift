@@ -20,7 +20,7 @@ enum Store {
         let u = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent(appFolder, isDirectory: true)
         try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true); return u
     }()
-    static let kinds = ["regs": "Registers", "meta": "Settings"]
+    static let kinds = ["regs": "Registers", "meta": "Settings", "undo": "Undo"]
     static func dir(_ n: String) -> URL { let u = root.appendingPathComponent(n, isDirectory: true); try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true); return u }
     static func safe(_ k: String) -> Bool { !k.isEmpty && k.count < 60 && k.range(of: "^[A-Za-z0-9][A-Za-z0-9_-]*$", options: .regularExpression) != nil }
     static func file(_ kind: String, _ k: String) throws -> URL { guard let d = kinds[kind], safe(k) else { throw Fail("Bad name") }; return dir(d).appendingPathComponent(k + ".json") }
@@ -76,6 +76,35 @@ enum Box {
     static func seal(_ t: String) throws -> String { guard let d = try AES.GCM.seal(Data(t.utf8), using: key()).combined else { throw Fail("Not sealed") }; return d.base64EncodedString() }
     static func open(_ t: String) throws -> String { guard let d = Data(base64Encoded: t), let s = String(data: try AES.GCM.open(AES.GCM.SealedBox(combined: d), using: key()), encoding: .utf8) else { throw Fail("Not opened") }; return s }
 }
+// new versions of the page come from the same place as the DMG. They are only used when their fingerprint is right, and
+// the version before is kept. The window itself (this file) stays the same, so nothing has to be installed again
+enum Upd {
+    #if SELFTEST
+    static let wait = 10.0
+    #else
+    static let wait = 30.0
+    #endif
+    static let shell = 2, home = "/repos/karanrajarora/Proforma/releases/tags/stock-register-live"
+    struct State: Codable { var now = 0; var before: Int? = nil; var bad: [Int] = []; var trying = 0 }
+    static var stateFile: URL { Store.dir("Updates").appendingPathComponent("state.json") }
+    static var st: State = (try? JSONDecoder().decode(State.self, from: Data(contentsOf: stateFile))) ?? State()
+    static func keep() { if let d = try? JSONEncoder().encode(st) { try? d.write(to: stateFile, options: .atomic) } }
+    static func page(_ v: Int) -> URL { Store.dir("Updates").appendingPathComponent("\(v).html") }
+    static func has(_ v: Int) -> Bool { v == 0 || FileManager.default.fileExists(atPath: page(v).path) }
+    static let own: Int = { guard let f = Bundle.main.url(forResource: "index", withExtension: "html"), let t = try? String(contentsOf: f, encoding: .utf8) else { return 0 }; return ver(t) }()
+    static func ver(_ t: String) -> Int { guard let r = t.range(of: "<meta name=\"ver\" content=\"[0-9]+\">", options: .regularExpression) else { return 0 }; return Int(t[r].filter { $0.isNumber }) ?? 0 }
+    // the installed app is newer than what came by update: the updates are over
+    static func start() {
+        if st.now != 0, st.now <= own { st = State(bad: st.bad); keep(); for f in Store.names(Store.dir("Updates"), "html") { try? FileManager.default.removeItem(at: Store.dir("Updates").appendingPathComponent(f + ".html")) } }
+        if st.now != 0, st.trying >= 2 || !has(st.now) { fall() }
+    }
+    static func fall() { st.bad.append(st.now); st.now = st.before.flatMap { has($0) ? $0 : nil } ?? 0; st.before = nil; st.trying = 0; keep() }
+    static func use(_ v: Int) { let o = st.now; st.before = o; st.now = v; st.trying = 0; keep(); for f in Store.names(Store.dir("Updates"), "html") where Int(f) != v && Int(f) != o { try? FileManager.default.removeItem(at: Store.dir("Updates").appendingPathComponent(f + ".html")) } }
+    static func data() -> Data? {
+        if st.now != 0 { if let d = try? Data(contentsOf: page(st.now)), d.count > 100_000 { return d }; fall() }
+        return Bundle.main.url(forResource: "index", withExtension: "html").flatMap { try? Data(contentsOf: $0) }
+    }
+}
 struct Fail: Error { let m: String; init(_ m: String) { self.m = m } }
 
 // MARK: the GitHub key, in the Mac's Keychain. It is never handed to the page
@@ -90,7 +119,7 @@ enum Key {
 // MARK: the page's own files
 final class Files: NSObject, WKURLSchemeHandler {
     func webView(_ w: WKWebView, start t: WKURLSchemeTask) {
-        guard let u = t.request.url, u.host == "app", u.path == "/index.html", let f = Bundle.main.url(forResource: "index", withExtension: "html"), let d = try? Data(contentsOf: f) else { t.didFailWithError(URLError(.fileDoesNotExist)); return }
+        guard let u = t.request.url, u.host == "app", u.path == "/index.html", let d = Upd.data() else { t.didFailWithError(URLError(.fileDoesNotExist)); return }
         t.didReceive(HTTPURLResponse(url: u, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "text/html; charset=utf-8", "Content-Length": "\(d.count)"])!); t.didReceive(d); t.didFinish()
     }
     func webView(_ w: WKWebView, stop t: WKURLSchemeTask) {}
@@ -101,11 +130,9 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDele
     let net: URLSession = { let c = URLSessionConfiguration.ephemeral; c.timeoutIntervalForRequest = 45; c.requestCachePolicy = .reloadIgnoringLocalAndRemoteCacheData; return URLSession(configuration: c) }()
 
     func applicationDidFinishLaunching(_ n: Notification) {
-        Point.make()
+        Point.make(); Upd.start()
         let c = WKWebViewConfiguration(); c.setURLSchemeHandler(Files(), forURLScheme: "stock"); c.websiteDataStore = .nonPersistent()
         c.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "mac")
-        let p = (try? JSONEncoder().encode(Store.prefs)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
-        c.userContentController.addUserScript(WKUserScript(source: "window.__prefs=\(p);", injectionTime: .atDocumentStart, forMainFrameOnly: true))
         web = WKWebView(frame: .zero, configuration: c); web.navigationDelegate = self; web.uiDelegate = self; web.setValue(false, forKey: "drawsBackground")
         win = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1240, height: 860), styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
         win.title = "Stock Register"; win.minSize = NSSize(width: 420, height: 560); win.contentView = web; win.isReleasedWhenClosed = false; win.tabbingMode = .disallowed
@@ -114,9 +141,33 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDele
         WKContentRuleListStore.default().compileContentRuleList(forIdentifier: "offline", encodedContentRuleList: #"[{"trigger":{"url-filter":"^https?:"},"action":{"type":"block"}},{"trigger":{"url-filter":"^wss?:"},"action":{"type":"block"}},{"trigger":{"url-filter":"^ftp:"},"action":{"type":"block"}}]"#) { l, _ in
             if let l = l { c.userContentController.add(l) }
             self.web.configuration.userContentController.removeAllContentRuleLists(); if let l = l { self.web.configuration.userContentController.add(l) }
-            self.web.load(URLRequest(url: URL(string: "stock://app/index.html")!))
+            self.show()
         }
         win.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true); win.makeFirstResponder(web)
+    }
+    var watch: Timer?, found: (v: Int, sha: String, url: URL)?, moving = false
+    // opens the page. One that came by update has to report that it works, or the version before is shown again
+    func show() {
+        let u = web.configuration.userContentController, p = (try? JSONEncoder().encode(Store.prefs)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
+        u.removeAllUserScripts(); u.addUserScript(WKUserScript(source: "window.__prefs=\(p);", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        watch?.invalidate(); if Upd.st.now != 0 { Upd.st.trying += 1; Upd.keep(); watch = Timer.scheduledTimer(withTimeInterval: Upd.wait, repeats: false) { _ in self.moving = true; Upd.fall(); self.show() } }
+        web.load(URLRequest(url: URL(string: "stock://app/index.html")!))
+    }
+    func look(_ done: @escaping ([String: Any]?) -> Void) {
+        guard let u = URL(string: apiBase + Upd.home) else { return done(nil) }
+        var q = URLRequest(url: u); q.setValue("Stock-Register", forHTTPHeaderField: "User-Agent")
+        net.dataTask(with: q) { d, h, _ in DispatchQueue.main.async {
+            guard (h as? HTTPURLResponse)?.statusCode == 200, let d = d, let o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any], let b = (o["body"] as? String)?.data(using: .utf8), let i = (try? JSONSerialization.jsonObject(with: b)) as? [String: Any],
+                  let v = i["v"] as? Int, let sha = i["sha256"] as? String, let a = (o["assets"] as? [[String: Any]])?.first(where: { $0["name"] as? String == "app-\(v).html" }), let l = a["browser_download_url"] as? String, let link = URL(string: l), link.scheme == "https" && link.host == "github.com" || apiBase.hasPrefix("http:") else { return done(nil) }
+            self.found = (v, sha, link); done(["v": v, "notes": i["notes"] as? String ?? "", "fits": (i["shell"] as? Int ?? 1) <= Upd.shell, "skip": Upd.st.bad.contains(v)])
+        } }.resume()
+    }
+    func fetch(_ done: @escaping (Bool) -> Void) {
+        guard let f = found else { return done(false) }
+        net.dataTask(with: f.url) { d, h, _ in DispatchQueue.main.async {
+            guard (h as? HTTPURLResponse)?.statusCode == 200, let d = d, SHA256.hash(data: d).map({ String(format: "%02x", $0) }).joined() == f.sha, let t = String(data: d, encoding: .utf8), Upd.ver(t) == f.v, (try? d.write(to: Upd.page(f.v), options: .atomic)) != nil else { return done(false) }
+            Upd.st.bad.removeAll { $0 == f.v }; Upd.use(f.v); done(true); self.moving = true; DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self.show() }
+        } }.resume()
     }
     func applicationShouldTerminateAfterLastWindowClosed(_ s: NSApplication) -> Bool { true }
     func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool { true }
@@ -140,6 +191,7 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDele
                 guard let d = Store.kinds[s(1)] else { throw Fail("Bad name") }
                 var o: [String: String] = [:]; for k in Store.names(Store.dir(d), "json") { o[k] = try String(contentsOf: Store.dir(d).appendingPathComponent(k + ".json"), encoding: .utf8) }; r(o, nil)
             case "put": try Data(s(3).utf8).write(to: Store.file(s(1), s(2)), options: .atomic); r(true, nil)
+            case "one": r(try? String(contentsOf: Store.file(s(1), s(2)), encoding: .utf8), nil)
             case "del": let f = try Store.file(s(1), s(2)); if FileManager.default.fileExists(atPath: f.path) { try FileManager.default.removeItem(at: f) }; r(true, nil)
             case "photo-save": let h = "data:image/jpeg;base64,"; guard s(2).hasPrefix(h), s(2).count < 20_000_000, let d = Data(base64Encoded: String(s(2).dropFirst(h.count))) else { throw Fail("Bad photo") }; try d.write(to: Store.photo(s(1)), options: .atomic); r(true, nil)
             case "photo-get": if let d = try? Data(contentsOf: Store.photo(s(1))) { r("data:image/jpeg;base64," + d.base64EncodedString(), nil) } else { r(nil, nil) }
@@ -164,6 +216,11 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDele
             case "live":
                 guard let u = URL(string: s(1)), u.path.hasSuffix("/stock.txt"), u.scheme == "https" || apiBase.hasPrefix("http:") else { throw Fail("Bad address") }
                 net.dataTask(with: u) { d, q, _ in DispatchQueue.main.async { r((q as? HTTPURLResponse)?.statusCode == 200 ? String(data: d ?? Data(), encoding: .utf8) : nil, nil) } }.resume()
+            case "ver": r(["prev": Upd.st.now != 0], nil)
+            case "ready": watch?.invalidate(); if Upd.st.trying != 0 { Upd.st.trying = 0; Upd.keep() }; r(true, nil)
+            case "upd-check": look { r($0, nil) }
+            case "upd-get": fetch { r($0, nil) }
+            case "upd-back": guard Upd.st.now != 0 else { return r(false, nil) }; Upd.fall(); r(true, nil); moving = true; DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self.show() }
             default: throw Fail("Unknown")
             }
         } catch let e as Fail { r(nil, e.m) } catch { r(nil, error.localizedDescription) }
@@ -199,9 +256,9 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDele
         func sys(_ t: String, _ a: String, _ k: String, _ mod: NSEvent.ModifierFlags = .command) -> NSMenuItem { let i = NSMenuItem(title: t, action: Selector((a)), keyEquivalent: k); i.keyEquivalentModifierMask = mod; return i }
         func zo(_ t: String, _ k: String, _ n: Int) -> NSMenuItem { let i = NSMenuItem(title: t, action: #selector(zoom(_:)), keyEquivalent: k); i.target = self; i.tag = n; return i }
         let S = NSMenuItem.separator
-        _ = menu("Stock Register", [sys("About Stock Register", "orderFrontStandardAboutPanel:", ""), S(), it("Settings…", ",", "nav [data-set]"), S(), sys("Hide Stock Register", "hide:", "h"), sys("Hide Others", "hideOtherApplications:", "h", [.command, .option]), sys("Show All", "unhideAllApplications:", ""), S(), sys("Quit Stock Register", "terminate:", "q")])
+        _ = menu("Stock Register", [sys("About Stock Register", "orderFrontStandardAboutPanel:", ""), S(), it("Settings…", ",", "nav [data-set]"), it("History…", "y", "nav [data-hist]"), S(), sys("Hide Stock Register", "hide:", "h"), sys("Hide Others", "hideOtherApplications:", "h", [.command, .option]), sys("Show All", "unhideAllApplications:", ""), S(), sys("Quit Stock Register", "terminate:", "q")])
         _ = menu("File", [it("Upload Page…", "o", ".up button"), it("Publish…", "p", "[data-pub],[data-sync]"), it("Sync Now", "r", "[data-sync]"), it("Share…", "s", "[data-img]", [.command, .shift]), it("Packing Boxes…", "k", "[data-sup=box]"), it("BOPP Film…", "k", "[data-sup=film]", [.command, .shift]), S(), sys("Close", "performClose:", "w")])
-        _ = menu("Edit", [sys("Undo", "undo:", "z"), sys("Redo", "redo:", "z", [.command, .shift]), S(), sys("Cut", "cut:", "x"), sys("Copy", "copy:", "c"), sys("Paste", "paste:", "v"), sys("Select All", "selectAll:", "a")])
+        _ = menu("Edit", [it("Undo Last Change", "z", "[data-undolast]", [.command, .option]), S(), sys("Undo", "undo:", "z"), sys("Redo", "redo:", "z", [.command, .shift]), S(), sys("Cut", "cut:", "x"), sys("Copy", "copy:", "c"), sys("Paste", "paste:", "v"), sys("Select All", "selectAll:", "a")])
         _ = menu("View", [it("Stock", "1", "nav [data-v=stock]"), it("Calendar", "2", "nav [data-v=cal]"), it("Insights", "3", "nav [data-v=avg]"), S(), it("Show or Hide Side Menu", "b", "[data-fold]"), S(), zo("Actual Size", "0", 0), zo("Zoom In", "+", 1), zo("Zoom Out", "-", -1), S(), sys("Enter Full Screen", "toggleFullScreen:", "f", [.command, .control])])
         NSApp.windowsMenu = menu("Window", [sys("Minimize", "performMiniaturize:", "m"), sys("Zoom", "performZoom:", "")])
         NSApp.mainMenu = bar
@@ -211,7 +268,7 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDele
     func webView(_ w: WKWebView, didFinish n: WKNavigation!) {
         guard let f = ProcessInfo.processInfo.environment["STOCK_TEST"], let js = try? String(contentsOfFile: f, encoding: .utf8) else { return }
         w.callAsyncJavaScript(js, arguments: [:], in: nil, in: .page) { r in
-            switch r { case .success(let v): print("RESULT", v); fflush(stdout); exit(0); case .failure(let e): print("FAILED", e); fflush(stdout); exit(1) }
+            switch r { case .success(let v): print("RESULT", v); fflush(stdout); exit(0); case .failure(let e): if self.moving { self.moving = false; return }; print("FAILED", e); fflush(stdout); exit(1) }
         }
     }
     #endif

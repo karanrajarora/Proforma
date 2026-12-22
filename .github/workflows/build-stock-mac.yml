@@ -17,6 +17,7 @@ jobs:
       - name: Build
         run: |
           mkdir -p out t
+          sed -i '' "s/<meta name=\"ver\" content=\"0\">/<meta name=\"ver\" content=\"${{ github.run_number }}\">/" stock-mac/index.html; grep -c 'name="ver" content="${{ github.run_number }}"' stock-mac/index.html
           bash stock-mac/build.sh out
           python3 stock-mac/test/prep.py; bash stock-mac/build.sh t test
           lipo -archs "out/Stock Register.app/Contents/MacOS/Stock Register"; du -sh "out/Stock Register.app"
@@ -30,7 +31,8 @@ jobs:
           run two.run.js
           U="$HOME/Library/Application Support/Stock Register Test"; rm -rf "$U"; mkdir -p "$U/Registers"
           echo '{"date":"2026-12-18","people":"4","totals":[null,null],"rows":[{"p":{"gsm":240,"dia":8,"len":null,"wrap":null,"colour":"White"},"mark":null,"open":5,"made":null,"out":null,"left":5,"fix":[0,0,0,0],"rd":null,"nm":0}],"prod":[],"slit":{"gsm":null,"kg":null},"audit":[]}' > "$U/Registers/2026-12-18.json"
-          run three.run.js; ls "$U"
+          run three.run.js
+          python3 newver.py; run four.run.js; grep -q 'back on' four.run.js.log; ls "$U"
           curl -s http://127.0.0.1:8098/_state; echo; ls -aR "$HOME/Library/Application Support/Stock Register Test" | head -40
       - name: Make the DMG
         run: |
@@ -50,3 +52,18 @@ jobs:
           gh release view "$TAG" >/dev/null 2>&1 && exit 0
           gh release create "$TAG" out/Stock-Register.dmg --target "$GITHUB_SHA" --latest=false --title "Stock Register for Mac" \
             --notes "Download Stock-Register.dmg, open it and drag Stock Register into Applications. The first time: open it once, then System Settings, Privacy & Security, Open Anyway. Everything stays on the Mac."
+  # only after both kinds of Mac passed: the page inside the app is offered as an update in the app itself
+  live:
+    needs: mac
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Offer it inside the app
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          V=${{ github.run_number }}; F="app-$V.html"; sed "s/<meta name=\"ver\" content=\"0\">/<meta name=\"ver\" content=\"$V\">/" stock-mac/index.html > "$F"; grep -q "name=\"ver\" content=\"$V\"" "$F"
+          SHA=$(sha256sum "$F" | cut -d' ' -f1); N=$(head -1 stock-mac/notes.txt); S=$(grep -o 'shell = [0-9]*' stock-mac/main.swift | grep -o '[0-9]*')
+          jq -nc --argjson v "$V" --argjson shell "$(cat stock-mac/needs-shell.txt)" --arg sha "$SHA" --arg n "$N" '{v:$v,shell:$shell,sha256:$sha,notes:$n}' > body.json; cat body.json
+          gh release view stock-register-live >/dev/null 2>&1 || gh release create stock-register-live --target "$GITHUB_SHA" --latest=false --title "Stock Register updates (used by the app itself)" --notes "{}"
+          gh release upload stock-register-live "$F" --clobber; gh release edit stock-register-live --notes-file body.json --latest=false
+          gh release view stock-register-live --json assets -q '.assets[].name' | grep '^app-' | sort -t- -k2 -n -r | tail -n +4 | while read A; do gh release delete-asset stock-register-live "$A" -y; done
