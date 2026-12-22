@@ -1,1 +1,1 @@
-Operator page: Back and Home buttons, album button in neon, refresh always opens the upload screen
+Reading is faster, operator page opens at once, Back and Home buttons, album button in neon
