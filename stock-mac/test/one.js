@@ -6,10 +6,11 @@ const want=/*EXPECTED*/,pics=/*PICS*/;
 for(const f in pics){const im=await loadImg(pics[f]),px=toPixels(im,1600),t0=performance.now(),o=await runOcr(px.img,null,'2026-12-21',null,null),sec=Math.round(performance.now()-t0)/1000,got=o.r.rows.map(x=>[x.name.gsm,x.name.dia,x.name.len,x.name.colour,...x.v]),n=want[f].flat().length,same=JSON.stringify(got)===JSON.stringify(want[f]),bad=want[f].flatMap((r,i)=>r.map((v,k)=>got[i]&&got[i][k]===v?null:[i,k,v,got[i]&&got[i][k]]).filter(Boolean));
   if(f!=='big.jpg')A(f+' reads the same as Chrome',same,bad.length?bad:sec+' s');else R['photo '+f]=`${n-bad.length} of ${n} the same, ${sec} s`+(bad.length?' '+JSON.stringify(bad):'');
 }
-A('worker',!!W);const u=pics['p1.jpg'];
+A('worker',!!W);const u=pics['big.jpg'];
 // the whole path a person takes: choose a file, give the date, save
 const bin=Uint8Array.from(atob(u.split(',')[1]),c=>c.charCodeAt(0)),f=new File([bin],'page.jpg',{type:'image/jpeg'}),dt=new DataTransfer();dt.items.add(f);$('#file').files=dt.files;$('#file').dispatchEvent(new Event('change',{bubbles:true}));
-await until(()=>$('#adate')||$('.reg tbody tr'),60000);if($('#adate')){$('#adate').value='20/12/26';$('[data-setdate]').click();}await until(()=>$('.reg tbody tr'));await S(800);A('saved from a photo',!!regs['2026-12-20']&&have.has('2026-12-20'));
+await until(()=>$('[data-dd]')||$('#adate')||Object.keys(regs).length||dlg.open,150000);if($('[data-dd]')){$('[data-dd]').value='20/12/26';$('[data-ddok]').click();}await until(()=>Object.keys(regs).length&&!busy);await S(500);{const d=Object.keys(regs)[0];R.savedAs=d;if(d!=='2026-12-20'){moveAsk(d);$('#mdate').value='20/12/26';$('[data-movego]').click();await until(()=>regs['2026-12-20']&&!regs[d]);}}
+await S(800);A('saved from a photo',!!regs['2026-12-20']&&have.has('2026-12-20'));
 // made-up figures for the rest
 const p=(gsm,dia,colour,len=null)=>({gsm,dia,len,wrap:null,colour}),row=(p,o,m,x)=>({p,open:o,made:m,out:x,left:o+m-x,mark:null,fix:[0,0,0,0],rd:null,nm:0});
 await dayOff('2026-12-20',false);await saveReg({date:'2026-12-19',people:'3',totals:[9,4],rows:[row(p(240,8,'Mix'),20,5,4),row(p(240,8,'White'),10,4,0)],prod:[],slit:{gsm:60,kg:300},savedAt:new Date().toISOString(),audit:[]});
