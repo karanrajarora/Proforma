@@ -62,7 +62,7 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDele
         win.title = "Stock Register"; win.minSize = NSSize(width: 420, height: 560); win.contentView = web; win.isReleasedWhenClosed = false; win.tabbingMode = .disallowed
         win.center(); win.setFrameAutosaveName("main"); theme(Store.prefs["mode"] ?? "dark"); menus()
         // second lock: nothing in the window can load from the internet
-        WKContentRuleListStore.default().compileContentRuleList(forIdentifier: "offline", encodedContentRuleList: #"[{"trigger":{"url-filter":"^(https?|wss?|ftp):"},"action":{"type":"block"}}]"#) { l, _ in
+        WKContentRuleListStore.default().compileContentRuleList(forIdentifier: "offline", encodedContentRuleList: #"[{"trigger":{"url-filter":"^https?:"},"action":{"type":"block"}},{"trigger":{"url-filter":"^wss?:"},"action":{"type":"block"}},{"trigger":{"url-filter":"^ftp:"},"action":{"type":"block"}}]"#) { l, _ in
             if let l = l { c.userContentController.add(l) }
             self.web.configuration.userContentController.removeAllContentRuleLists(); if let l = l { self.web.configuration.userContentController.add(l) }
             self.web.load(URLRequest(url: URL(string: "stock://app/index.html")!))

@@ -1,5 +1,5 @@
 // first run: read a page, save, change settings, publish to a stand-in for GitHub
-const S=ms=>new Promise(r=>setTimeout(r,ms)),until=async(f,ms=30000)=>{const t=Date.now();while(Date.now()-t<ms){try{const v=await f();if(v)return v;}catch(e){}await S(100);}throw Error('waited too long for '+f);},R={},A=(n,ok,x)=>{R[n]=(ok?'ok':'WRONG')+(x!==undefined?' '+JSON.stringify(x):'');};
+const S=ms=>new Promise(r=>setTimeout(r,ms)),until=async(f,ms=30000)=>{const t=Date.now();while(Date.now()-t<ms){try{const v=await f();if(v)return v;}catch(e){}await S(100);}throw Error('waited too long for '+f+' | dialog: '+(dlg.open?dlg.innerText:'-')+' | page: '+main.innerText.slice(0,160)+' | '+JSON.stringify(R));},R={},A=(n,ok,x)=>{R[n]=(ok?'ok':'WRONG')+(x!==undefined?' '+JSON.stringify(x):'');};
 window.onerror=m=>{R.pageError=String(m);};
 await until(()=>$('#drop'));A('opens',$('h1').innerText==='Stock available');
 const want=/*EXPECTED*/;const u='data:image/jpeg;base64,/*PAGE*/';
