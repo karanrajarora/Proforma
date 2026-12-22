@@ -1,0 +1,12 @@
+name: Quick
+on: { push: { branches: [stock-quick] } }
+jobs:
+  q:
+    runs-on: macos-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sed -i '' "s/<meta name=\"ver\" content=\"0\">/<meta name=\"ver\" content=\"7\">/" stock-mac/index.html
+          mkdir -p t; python3 stock-mac/test/prep.py; bash stock-mac/build.sh t test; cd stock-mac/test; python3 newver.py
+          STOCK_API=http://127.0.0.1:8098 STOCK_TEST="$PWD/four.run.js" "$GITHUB_WORKSPACE/t/Stock Register.app/Contents/MacOS/Stock Register" 2>&1 & P=$!; for i in $(seq 120); do kill -0 $P 2>/dev/null || break; sleep 1; done; kill $P 2>/dev/null; ls -la "$HOME/Library/Application Support/Stock Register Test/"*

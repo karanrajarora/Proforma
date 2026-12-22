@@ -165,6 +165,10 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDele
     func fetch(_ done: @escaping (Bool) -> Void) {
         guard let f = found else { return done(false) }
         net.dataTask(with: f.url) { d, h, _ in DispatchQueue.main.async {
+            
+            #if SELFTEST
+            if let d = d { let t = String(data: d, encoding: .utf8); print("GOT", f.v, (h as? HTTPURLResponse)?.statusCode ?? 0, d.count, SHA256.hash(data: d).map({ String(format: "%02x", $0) }).joined() == f.sha, t.map(Upd.ver) ?? -1); fflush(stdout) }
+            #endif
             guard (h as? HTTPURLResponse)?.statusCode == 200, let d = d, SHA256.hash(data: d).map({ String(format: "%02x", $0) }).joined() == f.sha, let t = String(data: d, encoding: .utf8), Upd.ver(t) == f.v, (try? d.write(to: Upd.page(f.v), options: .atomic)) != nil else { return done(false) }
             Upd.st.bad.removeAll { $0 == f.v }; Upd.use(f.v); done(true); self.moving = true; DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self.show() }
         } }.resume()
