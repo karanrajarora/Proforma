@@ -3,7 +3,7 @@ set -e; cd "$(dirname "$0")"; O="$1"; APP="$O/Stock Register.app"; rm -rf "$APP"
 D=(); ID=in.stateexpress.stockregister; [ "$2" = test ] && D=(-D SELFTEST) && ID=$ID.test
 for A in arm64 x86_64; do swiftc -O -whole-module-optimization -swift-version 5 "${D[@]}" -target $A-apple-macos11.0 main.swift -o "$O/sr-$A" -framework Cocoa -framework WebKit -framework Security; done
 lipo -create "$O/sr-arm64" "$O/sr-x86_64" -output "$APP/Contents/MacOS/Stock Register"; rm "$O"/sr-*; strip -x "$APP/Contents/MacOS/Stock Register"
-cp index.html "$APP/Contents/Resources/"; I="$O/icon.iconset"; mkdir -p "$I"
+P=index.html; [ "$2" = test ] && P=test/index.test.html; cp "$P" "$APP/Contents/Resources/index.html"; I="$O/icon.iconset"; mkdir -p "$I"
 for s in 16 32 128 256 512; do sips -z $s $s icon.png --out "$I/icon_${s}x$s.png" >/dev/null; sips -z $((s*2)) $((s*2)) icon.png --out "$I/icon_${s}x$s@2x.png" >/dev/null; done
 iconutil -c icns "$I" -o "$APP/Contents/Resources/icon.icns"; rm -r "$I"
 cat > "$APP/Contents/Info.plist" <<P

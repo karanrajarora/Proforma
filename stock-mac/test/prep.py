@@ -1,0 +1,7 @@
+# makes the test copy of the page and the two runnable scripts
+import base64,json,os
+d=os.path.dirname(os.path.abspath(__file__));r=lambda f:open(os.path.join(d,f)).read()
+h=open(os.path.join(d,os.environ.get('PAGE','../index.html'))).read();x='let line=[],pumping=false;';assert h.count(x)==1
+open(os.path.join(d,'index.test.html'),'w').write(h.replace(x,x+'window.__e=s=>eval(s);'))
+one=r('one.js').replace('/*EXPECTED*/',r('expected.json')).replace('/*PAGE*/',base64.b64encode(open(os.path.join(d,'page.jpg'),'rb').read()).decode())
+for n,s in(('one',one),('two',r('two.js'))):open(os.path.join(d,n+'.run.js'),'w').write('while(!window.__e)await new Promise(r=>setTimeout(r,50));return await __e('+json.dumps('(async()=>{'+s+'})()')+');')
