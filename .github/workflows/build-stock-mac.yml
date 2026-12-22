@@ -8,52 +8,41 @@ permissions:
 jobs:
   mac:
     runs-on: macos-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 20 }
-      - name: Build universal app (Apple Silicon and Intel)
-        working-directory: stock-mac
+      - name: Build
         run: |
-          npm install --no-audit --no-fund
-          npx electron-builder --mac dir --universal --publish never
-      - name: Sign ad hoc
+          mkdir -p out t
+          bash stock-mac/build.sh out
+          bash stock-mac/build.sh t test
+          lipo -archs "out/Stock Register.app/Contents/MacOS/Stock Register"; du -sh "out/Stock Register.app"
+      - name: Test on a Mac
         run: |
-          APP="stock-mac/dist/mac-universal/Stock Register.app"
-          codesign --force --deep --sign - "$APP"
-          codesign --verify --deep --strict "$APP"
-      - name: Make DMG
+          cd stock-mac/test; node mockgh.js & sleep 1
+          python3 - <<'P'
+          import base64
+          s=open('one.js').read().replace('/*EXPECTED*/',open('expected.json').read()).replace('/*PAGE*/',base64.b64encode(open('page.jpg','rb').read()).decode())
+          open('one.run.js','w').write(s)
+          P
+          B="$GITHUB_WORKSPACE/t/Stock Register.app/Contents/MacOS/Stock Register"
+          run(){ STOCK_API=http://127.0.0.1:8098 STOCK_TEST="$PWD/$1" "$B" > "$1.log" 2>&1 & P=$!; for i in $(seq 180); do kill -0 $P 2>/dev/null || break; sleep 1; done; kill $P 2>/dev/null && echo "TIMED OUT"; cat "$1.log"; grep -q RESULT "$1.log" && ! grep -q WRONG "$1.log"; }
+          run one.run.js; run two.js
+          curl -s http://127.0.0.1:8098/_state; echo; ls -R "$HOME/Library/Application Support/Stock Register Test"
+      - name: Make the DMG
         run: |
-          mkdir -p out stage
-          ditto "stock-mac/dist/mac-universal/Stock Register.app" "stage/Stock Register.app"
-          ln -s /Applications stage/Applications
-          hdiutil create -volname "Stock Register" -srcfolder stage -ov -format UDZO out/Stock-Register.dmg
-          ls -la out
-      - name: Install from the DMG, open it and check the page loaded
+          mkdir stage; ditto "out/Stock Register.app" "stage/Stock Register.app"; ln -s /Applications stage/Applications
+          hdiutil create -volname "Stock Register" -srcfolder stage -ov -format ULFO out/Stock-Register.dmg; ls -la out
+      - name: Install from the DMG and open it
         run: |
-          MNT=$(hdiutil attach -nobrowse out/Stock-Register.dmg | grep -o '/Volumes/.*')
-          ditto "$MNT/Stock Register.app" "$RUNNER_TEMP/Stock Register.app"
-          hdiutil detach "$MNT"
-          codesign --verify --deep --strict "$RUNNER_TEMP/Stock Register.app"
-          lipo -archs "$RUNNER_TEMP/Stock Register.app/Contents/MacOS/Stock Register"
-          "$RUNNER_TEMP/Stock Register.app/Contents/MacOS/Stock Register" --remote-debugging-port=9333 > app.log 2>&1 &
-          for i in $(seq 40); do curl -sf http://127.0.0.1:9333/json > pages.json && grep -q '"title": "Stock Register"' pages.json && break; sleep 1; done
-          cat pages.json; grep -q '"title": "Stock Register"' pages.json
-          cat > check.js <<'J'
-          const [p]=JSON.parse(require('fs').readFileSync('pages.json'));const w=new WebSocket(p.webSocketDebuggerUrl);
-          const ex=`(async()=>{const s=q=>document.querySelector(q),r={};await new Promise(f=>setTimeout(f,1500));r.upload=!!s('.up button');const n=s('nav').offsetWidth;s('[data-fold]').click();r.side=n!==s('nav').offsetWidth;for(const v of['cal','avg','stock']){s('nav [data-v='+v+']').click();r[v]=s('main h1')?.innerText||s('main').innerText.slice(0,40)}s('nav [data-set]').click();r.settings=s('dialog').open;return JSON.stringify(r)})()`;
-          w.onopen=()=>w.send(JSON.stringify({id:1,method:'Runtime.evaluate',params:{expression:ex,awaitPromise:true,returnByValue:true}}));
-          w.onmessage=m=>{const v=JSON.parse(m.data).result?.result?.value;console.log('CHECK',v);const r=JSON.parse(v);process.exit(r.upload&&r.side&&r.settings?0:1)};setTimeout(()=>process.exit(2),20000);
-          J
-          node --experimental-websocket check.js
-          screencapture -x out/screen.png || true
-          pkill -f "Stock Register" || true
+          M=$(hdiutil attach -nobrowse out/Stock-Register.dmg | grep -o '/Volumes/.*'); ditto "$M/Stock Register.app" "/Applications/Stock Register.app"; hdiutil detach "$M"
+          codesign --verify --deep --strict "/Applications/Stock Register.app"; open "/Applications/Stock Register.app"; sleep 8; pgrep -x "Stock Register"; screencapture -x out/screen.png || true
+          ls "$HOME/Library/Application Support/Stock Register"; osascript -e 'quit app "Stock Register"' || pkill -x "Stock Register"
       - uses: actions/upload-artifact@v4
         with: { name: screen, path: out/screen.png, if-no-files-found: ignore }
-      - name: Publish release
+      - name: Release
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           TAG="stock-register-v${{ github.run_number }}"
-          gh release create "$TAG" out/Stock-Register.dmg --target "$GITHUB_SHA" --latest=false \
-            --title "Stock Register for Mac ($TAG)" \
-            --notes "Download Stock-Register.dmg, open it and drag Stock Register into Applications. Works fully offline; stock stays on the Mac."
+          gh release create "$TAG" out/Stock-Register.dmg --target "$GITHUB_SHA" --latest=false --title "Stock Register for Mac" \
+            --notes "Download Stock-Register.dmg, open it and drag Stock Register into Applications. The first time: open it once, then System Settings, Privacy & Security, Open Anyway. Everything stays on the Mac."

@@ -1,0 +1,8 @@
+// stand-in for GitHub's API: same paths, sha rules and replies that the app relies on
+const http=require('http'),c=require('crypto');let F={},pages=false,mode='ok',log=[],first409=true;
+http.createServer((q,s)=>{let b='';q.on('data',d=>b+=d);q.on('end',()=>{const u=new URL(q.url,'http://x'),J=(n,o)=>{s.writeHead(n,{'content-type':'application/json'});s.end(JSON.stringify(o||{}));},p=u.pathname;
+ if(p==='/_mode'){mode=u.searchParams.get('m');return J(200);}if(p==='/_state')return J(200,{files:Object.keys(F),pages,log,stock:F['stock.txt']&&F['stock.txt'].t});if(p==='/_seed'){F={'index.html':{t:'<h1>my shop</h1>',sha:'z'}};return J(200);}if(p==='/_clear'){F={};return J(200);}
+ if(p==='/site/stock.txt')return F['stock.txt']?(s.writeHead(200),s.end(F['stock.txt'].t)):J(404);
+ log.push(q.method+' '+p);if(q.headers.authorization!=='Bearer github_pat_TESTTESTTESTTEST1234')return J(401);if(mode==='403')return J(403);
+ if(p==='/repos/karanrajarora/stock')return J(200,{default_branch:'main'});if(p.endsWith('/pages')){if(q.method==='POST'){pages=true;return J(201,{html_url:'https://karanrajarora.github.io/stock/'});}return pages?J(200,{html_url:'https://karanrajarora.github.io/stock/'}):J(404);}
+ const m=/\/contents\/(.+)$/.exec(p);if(m){const f=F[m[1]];if(q.method==='GET')return f?J(200,{sha:f.sha,content:Buffer.from(f.t).toString('base64').replace(/(.{60})/g,'$1\n')}):J(404);const d=JSON.parse(b);if(first409&&m[1]==='stock.txt'){first409=false;return J(409);}if(f&&d.sha!==f.sha)return J(409);const t=Buffer.from(d.content,'base64').toString();F[m[1]]={t,sha:c.createHash('sha1').update(t).digest('hex')};return J(f?200:201);}J(404);});}).listen(8098);
