@@ -152,7 +152,7 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDele
     func webView(_ w: WKWebView, didFinish n: WKNavigation!) {
         guard let f = ProcessInfo.processInfo.environment["STOCK_TEST"], let js = try? String(contentsOfFile: f, encoding: .utf8) else { return }
         w.callAsyncJavaScript(js, arguments: [:], in: nil, in: .page) { r in
-            switch r { case .success(let v): print("RESULT", v ?? "nil"); fflush(stdout); exit(0); case .failure(let e): print("FAILED", e); fflush(stdout); exit(1) }
+            switch r { case .success(let v): print("RESULT", v); fflush(stdout); exit(0); case .failure(let e): print("FAILED", e); fflush(stdout); exit(1) }
         }
     }
     #endif
