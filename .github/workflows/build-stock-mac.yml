@@ -28,7 +28,7 @@ jobs:
           run(){ STOCK_API=http://127.0.0.1:${PORT:-8098} STOCK_TEST="$PWD/$1" "$B" > "$1.log" 2>&1 & P=$!; for i in $(seq 480); do kill -0 $P 2>/dev/null || break; sleep 1; done; kill $P 2>/dev/null && echo "TIMED OUT"; cat "$1.log"; grep -q RESULT "$1.log" && ! grep -q -e WRONG -e pageError "$1.log"; }
           python3 newver.py; PORT=8097 run four.run.js; grep -q 'back on' four.run.js.log; rm -rf "$HOME/Library/Application Support/Stock Register Test"
           run one.run.js
-          BOX=$(grep -o '"boxKey": "[^"]*"' one.run.js.log | cut -d'"' -f4); sudo safaridriver --enable; for k in 1 2 3; do python3 safari.py "$BOX" > safari.log 2>&1 & Q=$!; for i in $(seq 100); do kill -0 $Q 2>/dev/null || break; sleep 1; done; kill $Q 2>/dev/null; cat safari.log; grep -q RESULT safari.log && break; sudo pkill safaridriver; pkill Safari; sleep 3; done; grep -q RESULT safari.log
+          BOX=$(grep -o '"boxKey": "[^"]*"' one.run.js.log | cut -d'"' -f4); sudo safaridriver --enable; for k in 1 2 3; do python3 safari.py "$BOX" > safari.log 2>&1 & Q=$!; for i in $(seq 100); do kill -0 $Q 2>/dev/null || break; sleep 1; done; kill $Q 2>/dev/null || true; cat safari.log; grep -q RESULT safari.log && break; { sudo pkill safaridriver || true; pkill Safari || true; sleep 3; }; done; grep -q RESULT safari.log
           run two.run.js
           U="$HOME/Library/Application Support/Stock Register Test"; rm -rf "$U"; mkdir -p "$U/Registers"
           echo '{"date":"2026-12-18","people":"4","totals":[null,null],"rows":[{"p":{"gsm":240,"dia":8,"len":null,"wrap":null,"colour":"White"},"mark":null,"open":5,"made":null,"out":null,"left":5,"fix":[0,0,0,0],"rd":null,"nm":0}],"prod":[],"slit":{"gsm":null,"kg":null},"audit":[]}' > "$U/Registers/2026-12-18.json"
