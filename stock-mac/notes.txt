@@ -1,1 +1,1 @@
-Reading is faster, operator page opens at once, Back and Home buttons, album button in neon
+Operator page: steadier when the internet comes and goes
