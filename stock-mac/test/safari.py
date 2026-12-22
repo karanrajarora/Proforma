@@ -12,7 +12,7 @@ def wait(c,t=90):
         time.sleep(.5)
     print('WRONG waited for',c,'|',js("return document.querySelector('main').innerText+' / '+document.querySelector('dialog').innerText"));sys.exit(1)
 try:
-    go('POST',s+'/url',{'url':f'{M}/site/upload/?api=1#r=karanrajarora/stock&k=github_pat_PHONEPHONEPHONE99&s={box}'})
+    go('POST',s+'/url',{'url':f'{M}/site/upload/?api=1#r=karanrajarora/stock&k=github_pat_PHONEPHONEPHONE99'})
     wait("!!document.querySelector('[data-cam]')");print('opens:',js("return document.querySelector('.day').innerText").replace(chr(10),' '))
     b=base64.b64encode(open(d+'/big.jpg','rb').read()).decode();t=time.time()
     js(f"const u=Uint8Array.from(atob('{b}'),c=>c.charCodeAt(0)),x=new DataTransfer();x.items.add(new File([u],'page.jpg',{{type:'image/jpeg'}}));const i=document.querySelector('#gal');i.files=x.files;i.dispatchEvent(new Event('change',{{bubbles:true}}));return 1")

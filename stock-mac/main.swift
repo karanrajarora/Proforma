@@ -57,10 +57,15 @@ enum Box {
         if let k = kept { return k }
         // the lock code is kept in one file beside the data it protects, so it can never change by itself
         let f = Store.root.appendingPathComponent("phone.lock")
+        if let d = try? Data(contentsOf: f2), d.count == 32 { kept = SymmetricKey(data: d); return kept! }
+        if let k = Key.read("operator") { try from(k); return kept! }
         if let d = try? Data(contentsOf: f), d.count == 32 { kept = SymmetricKey(data: d); return kept! }
         let k = found() ?? SymmetricKey(size: .bits256)
         try k.withUnsafeBytes { Data($0) }.write(to: f, options: .atomic); try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: f.path); kept = k; return k
     }
+    // the lock is made from the key of his phone, so a link that GitHub accepts can always open the files
+    static var f2: URL { Store.root.appendingPathComponent("phone2.lock") }
+    static func from(_ k: String) throws { let d = Data(SHA256.hash(data: Data(("stock:" + k).utf8))); try d.write(to: f2, options: .atomic); try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: f2.path); kept = SymmetricKey(data: d) }
     // the first version kept it in the Keychain
     static func found() -> SymmetricKey? {
         var r: CFTypeRef?; var a = q; a[kSecReturnData as String] = true; let st = SecItemCopyMatching(a as CFDictionary, &r)
@@ -152,7 +157,7 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDele
             case "seal": r(try Box.seal(s(1)), nil)
             case "open": r(try Box.open(s(1)), nil)
             case "box-key": r(try Box.text(), nil)
-            case "oper-set": guard s(1).range(of: "^[A-Za-z0-9_-]{20,300}$", options: .regularExpression) != nil, Key.save(s(1), "operator") else { throw Fail("Not saved") }; r(true, nil)
+            case "oper-set": guard s(1).range(of: "^[A-Za-z0-9_-]{20,300}$", options: .regularExpression) != nil, Key.save(s(1), "operator") else { throw Fail("Not saved") }; try Box.from(s(1)); r(true, nil)
             case "oper-get": r(Key.read("operator"), nil)
             case "point-has": r(Point.exists, nil)
             case "point-use": try Point.use(); r(true, nil)

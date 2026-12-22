@@ -28,7 +28,6 @@ await until(()=>/^Published/.test(dlg.innerText));A('publish',true,site().url);A
 A('key stays out of the page',JSON.stringify(await stockMac.status())==='{"key":true}');
 $('dialog [data-x]').click();
 // the operator's phone: lock, sync, and what the phone page needs
-A('locks and opens',await _mac('open',await _mac('seal','नमस्ते 1″'))==='नमस्ते 1″');SY.on=true;await saveSy();await sync();A('sync',!syncErr,syncErr);A('sync knows both days',Object.keys(SY.seen).sort().join()==='2026-12-19,2026-12-20');A('nothing deleted by itself',Object.keys(regs).length===2);R.boxKey=await _mac('box-key');A('box key',/^[\w-]{43}$/.test(R.boxKey));
+A('locks and opens',await _mac('open',await _mac('seal','नमस्ते 1″'))==='नमस्ते 1″');A('his key is kept',await _mac('oper-set','github_pat_PHONEPHONEPHONE99')&&await _mac('oper-get')==='github_pat_PHONEPHONEPHONE99');SY.on=true;await saveSy();await sync();A('sync',!syncErr,syncErr);A('sync knows both days',Object.keys(SY.seen).sort().join()==='2026-12-19,2026-12-20');A('nothing deleted by itself',Object.keys(regs).length===2);R.boxKey=await _mac('box-key');A('box key',/^[\w-]{43}$/.test(R.boxKey));
 A('other addresses refused',await _mac('gh','GET','/user','').then(()=>false,()=>true)&&await _mac('gh','DELETE','/repos/karanrajarora/stock','').then(()=>false,()=>true)&&await _mac('gh','DELETE','/repos/karanrajarora/stock/contents/stock.txt','').then(()=>false,()=>true));
-await stockMac.setKey('github_pat_TESTTESTTESTTEST1234');A('lock code stays after the GitHub key changes',await _mac('box-key')===R.boxKey);A('his key is kept',await _mac('oper-set','github_pat_PHONEPHONEPHONE99')&&await _mac('oper-get')==='github_pat_PHONEPHONEPHONE99');
-return JSON.stringify(R,null,1);
+await stockMac.setKey('github_pat_TESTTESTTESTTEST1234');A('lock code stays after the GitHub key changes',await _mac('box-key')===R.boxKey);return JSON.stringify(R,null,1);
