@@ -145,12 +145,12 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDele
         }
         win.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true); win.makeFirstResponder(web)
     }
-    var watch: Timer?, found: (v: Int, sha: String, url: URL)?, moving = false
+    var watch: Timer?, found: (v: Int, sha: String, url: URL)?
     // opens the page. One that came by update has to report that it works, or the version before is shown again
     func show() {
         let u = web.configuration.userContentController, p = (try? JSONEncoder().encode(Store.prefs)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
         u.removeAllUserScripts(); u.addUserScript(WKUserScript(source: "window.__prefs=\(p);", injectionTime: .atDocumentStart, forMainFrameOnly: true))
-        watch?.invalidate(); if Upd.st.now != 0 { Upd.st.trying += 1; Upd.keep(); watch = Timer.scheduledTimer(withTimeInterval: Upd.wait, repeats: false) { _ in self.moving = true; Upd.fall(); self.show() } }
+        watch?.invalidate(); if Upd.st.now != 0 { Upd.st.trying += 1; Upd.keep(); watch = Timer.scheduledTimer(withTimeInterval: Upd.wait, repeats: false) { _ in Upd.fall(); self.show() } }
         web.load(URLRequest(url: URL(string: "stock://app/index.html")!))
     }
     func look(_ done: @escaping ([String: Any]?) -> Void) {
@@ -170,7 +170,7 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDele
             if let d = d { let t = String(data: d, encoding: .utf8); print("GOT", f.v, (h as? HTTPURLResponse)?.statusCode ?? 0, d.count, SHA256.hash(data: d).map({ String(format: "%02x", $0) }).joined() == f.sha, t.map(Upd.ver) ?? -1); fflush(stdout) }
             #endif
             guard (h as? HTTPURLResponse)?.statusCode == 200, let d = d, SHA256.hash(data: d).map({ String(format: "%02x", $0) }).joined() == f.sha, let t = String(data: d, encoding: .utf8), Upd.ver(t) == f.v, (try? d.write(to: Upd.page(f.v), options: .atomic)) != nil else { return done(false) }
-            Upd.st.bad.removeAll { $0 == f.v }; Upd.use(f.v); done(true); self.moving = true; DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self.show() }
+            Upd.st.bad.removeAll { $0 == f.v }; Upd.use(f.v); done(true); DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self.show() }
         } }.resume()
     }
     func applicationShouldTerminateAfterLastWindowClosed(_ s: NSApplication) -> Bool { true }
@@ -223,8 +223,8 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDele
             case "ver": r(["prev": Upd.st.now != 0], nil)
             case "ready": watch?.invalidate(); if Upd.st.trying != 0 { Upd.st.trying = 0; Upd.keep() }; r(true, nil)
             case "upd-check": look { r($0, nil) }
-            case "upd-get": fetch { r($0, nil) }
-            case "upd-back": guard Upd.st.now != 0 else { return r(false, nil) }; Upd.fall(); r(true, nil); moving = true; DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self.show() }
+            case "upd-get": look { l in if l == nil { r(false, nil) } else { self.fetch { r($0, nil) } } }
+            case "upd-back": guard Upd.st.now != 0 else { return r(false, nil) }; Upd.fall(); r(true, nil); DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self.show() }
             default: throw Fail("Unknown")
             }
         } catch let e as Fail { r(nil, e.m) } catch { r(nil, error.localizedDescription) }
@@ -272,7 +272,7 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDele
     func webView(_ w: WKWebView, didFinish n: WKNavigation!) {
         guard let f = ProcessInfo.processInfo.environment["STOCK_TEST"], let js = try? String(contentsOfFile: f, encoding: .utf8) else { return }
         w.callAsyncJavaScript(js, arguments: [:], in: nil, in: .page) { r in
-            switch r { case .success(let v): print("RESULT", v); fflush(stdout); exit(0); case .failure(let e): if self.moving { self.moving = false; return }; print("FAILED", e); fflush(stdout); exit(1) }
+            switch r { case .success(let v): print("RESULT", v); fflush(stdout); exit(0); case .failure(let e): if "\(e)".contains("no longer reachable") { return }; print("FAILED", e); fflush(stdout); exit(1) }
         }
     }
     #endif
