@@ -26,4 +26,8 @@ window.__fast=300;$('[data-pub]').click();await until(()=>$('#pkey'));$('#prepo'
 R.wrongKey=await until(()=>/Not published/.test(dlg.innerText)&&$('dialog p').innerText);$('[data-pubset]').click();await until(()=>$('#pkey'));$('#pkey').value='github_pat_TESTTESTTESTTEST1234';$('[data-pubsave]').click();await until(()=>$('[data-pubgo]'));$('[data-pubgo]').click();
 await until(()=>/^Published/.test(dlg.innerText));A('publish',true,site().url);A('page address read back',await stockMac.live(window.__live||'http://127.0.0.1:8098/site/',publish.d.text));
 A('key stays out of the page',JSON.stringify(await stockMac.status())==='{"key":true}');
-$('dialog [data-x]').click();return JSON.stringify(R,null,1);
+$('dialog [data-x]').click();
+// the operator's phone: lock, sync, and what the phone page needs
+A('locks and opens',await _mac('open',await _mac('seal','नमस्ते 1″'))==='नमस्ते 1″');SY.on=true;await saveSy();await sync();A('sync',!syncErr,syncErr);A('sync knows both days',Object.keys(SY.seen).sort().join()==='2026-12-19,2026-12-20');A('nothing deleted by itself',Object.keys(regs).length===2);R.boxKey=await _mac('box-key');A('box key',/^[\w-]{43}$/.test(R.boxKey));
+A('other addresses refused',await _mac('gh','GET','/user','').then(()=>false,()=>true)&&await _mac('gh','DELETE','/repos/karanrajarora/stock','').then(()=>false,()=>true)&&await _mac('gh','DELETE','/repos/karanrajarora/stock/contents/stock.txt','').then(()=>false,()=>true));
+return JSON.stringify(R,null,1);

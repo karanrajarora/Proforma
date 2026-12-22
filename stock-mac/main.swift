@@ -1,9 +1,10 @@
 // Stock Register for Mac. A small native window around the app's own page. Everything is kept in
-// ~/Library/Application Support/Stock Register. The page itself can never go online; only Publish does, from here, and only to GitHub.
+// ~/Library/Application Support/Stock Register. The page itself can never go online; only Publish and Sync do, from here, and only to GitHub.
 import Cocoa
 import WebKit
 import Security
 import UniformTypeIdentifiers
+import CryptoKit
 
 #if SELFTEST
 let appFolder = "Stock Register Test", keyService = "Stock Register Test"
@@ -29,6 +30,40 @@ enum Store {
     static var prefs: [String: String] = (try? JSONDecoder().decode([String: String].self, from: Data(contentsOf: prefsFile))) ?? [:]
     static func setPref(_ k: String, _ v: String) { prefs[k] = v; if let d = try? JSONEncoder().encode(prefs) { try? d.write(to: prefsFile, options: .atomic) } }
 }
+// a copy of everything from before the operator's page was added, made once, and the way back to it
+enum Point {
+    static let name = "Restore point before operator page", parts = ["Registers", "Settings", "Page photos"], fm = FileManager.default
+    static var at: URL { Store.root.appendingPathComponent(name, isDirectory: true) }
+    static var exists: Bool { fm.fileExists(atPath: at.path) }
+    static func make() {
+        let done = Store.root.appendingPathComponent(".point"); guard !fm.fileExists(atPath: done.path), !exists else { return }
+        if !Store.names(Store.root.appendingPathComponent("Registers"), "json").isEmpty {
+            let t = Store.root.appendingPathComponent(".making", isDirectory: true); try? fm.removeItem(at: t)
+            do { try fm.createDirectory(at: t, withIntermediateDirectories: true); for p in parts { let f = Store.root.appendingPathComponent(p); if fm.fileExists(atPath: f.path) { try fm.copyItem(at: f, to: t.appendingPathComponent(p)) } }; try fm.moveItem(at: t, to: at) } catch { try? fm.removeItem(at: t); return }
+        }
+        try? Data().write(to: done)
+    }
+    static func use() throws {
+        guard exists else { throw Fail("No restore point") }
+        let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd HH.mm.ss"; f.locale = Locale(identifier: "en_US_POSIX"); let old = Store.root.appendingPathComponent("Replaced " + f.string(from: Date()), isDirectory: true); try fm.createDirectory(at: old, withIntermediateDirectories: true)
+        for p in parts { let now = Store.root.appendingPathComponent(p), was = at.appendingPathComponent(p); if fm.fileExists(atPath: now.path) { try fm.moveItem(at: now, to: old.appendingPathComponent(p)) }; if fm.fileExists(atPath: was.path) { try fm.copyItem(at: was, to: now) } }
+    }
+}
+// what goes between this Mac and the operator's phone is locked with a key that only the two of them have
+enum Box {
+    static let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: keyService, kSecAttrAccount as String: "phone"]
+    static var kept: SymmetricKey?
+    static func key() throws -> SymmetricKey {
+        if let k = kept { return k }
+        var r: CFTypeRef?; var a = q; a[kSecReturnData as String] = true; let st = SecItemCopyMatching(a as CFDictionary, &r)
+        if st == errSecSuccess, let d = r as? Data, d.count == 32 { kept = SymmetricKey(data: d); return kept! }
+        guard st == errSecItemNotFound else { throw Fail("No key") }
+        let k = SymmetricKey(size: .bits256); var n = q; n[kSecValueData as String] = k.withUnsafeBytes { Data($0) }; guard SecItemAdd(n as CFDictionary, nil) == errSecSuccess else { throw Fail("No key") }; kept = k; return k
+    }
+    static func text() throws -> String { try key().withUnsafeBytes { Data($0) }.base64EncodedString().replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "") }
+    static func seal(_ t: String) throws -> String { guard let d = try AES.GCM.seal(Data(t.utf8), using: key()).combined else { throw Fail("Not sealed") }; return d.base64EncodedString() }
+    static func open(_ t: String) throws -> String { guard let d = Data(base64Encoded: t), let s = String(data: try AES.GCM.open(AES.GCM.SealedBox(combined: d), using: key()), encoding: .utf8) else { throw Fail("Not opened") }; return s }
+}
 struct Fail: Error { let m: String; init(_ m: String) { self.m = m } }
 
 // MARK: the GitHub key, in the Mac's Keychain. It is never handed to the page
@@ -50,9 +85,10 @@ final class Files: NSObject, WKURLSchemeHandler {
 
 final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandlerWithReply {
     var win: NSWindow!, web: WKWebView!
-    let net: URLSession = { let c = URLSessionConfiguration.ephemeral; c.timeoutIntervalForRequest = 20; c.requestCachePolicy = .reloadIgnoringLocalAndRemoteCacheData; return URLSession(configuration: c) }()
+    let net: URLSession = { let c = URLSessionConfiguration.ephemeral; c.timeoutIntervalForRequest = 45; c.requestCachePolicy = .reloadIgnoringLocalAndRemoteCacheData; return URLSession(configuration: c) }()
 
     func applicationDidFinishLaunching(_ n: Notification) {
+        Point.make()
         let c = WKWebViewConfiguration(); c.setURLSchemeHandler(Files(), forURLScheme: "stock"); c.websiteDataStore = .nonPersistent()
         c.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "mac")
         let p = (try? JSONEncoder().encode(Store.prefs)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
@@ -103,6 +139,13 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDele
             case "key-has": r(Key.exists(), nil)
             case "key-set": guard s(1).range(of: "^[A-Za-z0-9_-]{20,300}$", options: .regularExpression) != nil, Key.save(s(1)) else { throw Fail("Not saved") }; r(true, nil)
             case "gh": try gh(s(1), s(2), s(3), r)
+            case "gh-try": guard s(1).range(of: "^/repos/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$", options: .regularExpression) != nil, s(2).range(of: "^[A-Za-z0-9_-]{20,300}$", options: .regularExpression) != nil, let u = URL(string: apiBase + s(1)) else { throw Fail("Not allowed") }
+                var q = URLRequest(url: u); q.setValue("Bearer " + s(2), forHTTPHeaderField: "Authorization"); q.setValue("Stock-Register", forHTTPHeaderField: "User-Agent"); net.dataTask(with: q) { _, h, _ in DispatchQueue.main.async { r((h as? HTTPURLResponse)?.statusCode ?? 0, nil) } }.resume()
+            case "seal": r(try Box.seal(s(1)), nil)
+            case "open": r(try Box.open(s(1)), nil)
+            case "box-key": r(try Box.text(), nil)
+            case "point-has": r(Point.exists, nil)
+            case "point-use": try Point.use(); r(true, nil)
             case "live":
                 guard let u = URL(string: s(1)), u.path.hasSuffix("/stock.txt"), u.scheme == "https" || apiBase.hasPrefix("http:") else { throw Fail("Bad address") }
                 net.dataTask(with: u) { d, q, _ in DispatchQueue.main.async { r((q as? HTTPURLResponse)?.statusCode == 200 ? String(data: d ?? Data(), encoding: .utf8) : nil, nil) } }.resume()
@@ -112,7 +155,8 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDele
     }
     // only GitHub's repository addresses, and the key is added here
     func gh(_ method: String, _ path: String, _ body: String, _ r: @escaping (Any?, String?) -> Void) throws {
-        guard ["GET", "PUT", "POST"].contains(method), path.range(of: "^/repos/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(/pages|/contents/(index\\.html|stock\\.txt))?$", options: .regularExpression) != nil, let u = URL(string: apiBase + path) else { throw Fail("Not allowed") }
+        let day = "upload/(days|photos)/[0-9]{4}-[0-9]{2}-[0-9]{2}\\.enc", repo = "^/repos/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+"
+        guard method == "DELETE" ? path.range(of: repo + "/contents/" + day + "$", options: .regularExpression) != nil : ["GET", "PUT", "POST"].contains(method) && path.range(of: repo + "(/pages|/contents/(index\\.html|stock\\.txt|upload/days|upload/index\\.html|upload/info\\.enc|" + day + "))?$", options: .regularExpression) != nil, let u = URL(string: apiBase + path) else { throw Fail("Not allowed") }
         guard let k = Key.read() else { throw Fail("No key") }
         var q = URLRequest(url: u); q.httpMethod = method; q.setValue("Bearer " + k, forHTTPHeaderField: "Authorization"); q.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept"); q.setValue("2022-11-28", forHTTPHeaderField: "X-GitHub-Api-Version"); q.setValue("Stock-Register", forHTTPHeaderField: "User-Agent")
         if !body.isEmpty { q.httpBody = Data(body.utf8); q.setValue("application/json", forHTTPHeaderField: "Content-Type") }
@@ -141,7 +185,7 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDele
         func zo(_ t: String, _ k: String, _ n: Int) -> NSMenuItem { let i = NSMenuItem(title: t, action: #selector(zoom(_:)), keyEquivalent: k); i.target = self; i.tag = n; return i }
         let S = NSMenuItem.separator
         _ = menu("Stock Register", [sys("About Stock Register", "orderFrontStandardAboutPanel:", ""), S(), it("Settings…", ",", "nav [data-set]"), S(), sys("Hide Stock Register", "hide:", "h"), sys("Hide Others", "hideOtherApplications:", "h", [.command, .option]), sys("Show All", "unhideAllApplications:", ""), S(), sys("Quit Stock Register", "terminate:", "q")])
-        _ = menu("File", [it("Upload Page…", "o", ".up button"), it("Publish…", "p", "[data-pub]"), it("Share…", "s", "[data-img]", [.command, .shift]), it("Packing Boxes…", "k", "[data-sup=box]"), it("BOPP Film…", "k", "[data-sup=film]", [.command, .shift]), S(), sys("Close", "performClose:", "w")])
+        _ = menu("File", [it("Upload Page…", "o", ".up button"), it("Publish…", "p", "[data-pub]"), it("Sync Now", "r", "[data-sync]"), it("Share…", "s", "[data-img]", [.command, .shift]), it("Packing Boxes…", "k", "[data-sup=box]"), it("BOPP Film…", "k", "[data-sup=film]", [.command, .shift]), S(), sys("Close", "performClose:", "w")])
         _ = menu("Edit", [sys("Undo", "undo:", "z"), sys("Redo", "redo:", "z", [.command, .shift]), S(), sys("Cut", "cut:", "x"), sys("Copy", "copy:", "c"), sys("Paste", "paste:", "v"), sys("Select All", "selectAll:", "a")])
         _ = menu("View", [it("Stock", "1", "nav [data-v=stock]"), it("Calendar", "2", "nav [data-v=cal]"), it("Insights", "3", "nav [data-v=avg]"), S(), it("Show or Hide Side Menu", "b", "[data-fold]"), S(), zo("Actual Size", "0", 0), zo("Zoom In", "+", 1), zo("Zoom Out", "-", -1), S(), sys("Enter Full Screen", "toggleFullScreen:", "f", [.command, .control])])
         NSApp.windowsMenu = menu("Window", [sys("Minimize", "performMiniaturize:", "m"), sys("Zoom", "performZoom:", "")])

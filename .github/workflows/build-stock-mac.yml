@@ -11,7 +11,7 @@ jobs:
       fail-fast: false
       matrix: { os: [macos-15-intel, macos-latest] }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - name: Build
@@ -22,11 +22,16 @@ jobs:
           lipo -archs "out/Stock Register.app/Contents/MacOS/Stock Register"; du -sh "out/Stock Register.app"
       - name: Test on a Mac
         run: |
-          cd stock-mac/test; node mockgh.js & sleep 1
+          cd stock-mac/test; PAGES=0 node mockgh.js & sleep 1
           B="$GITHUB_WORKSPACE/t/Stock Register.app/Contents/MacOS/Stock Register"
           run(){ STOCK_API=http://127.0.0.1:8098 STOCK_TEST="$PWD/$1" "$B" > "$1.log" 2>&1 & P=$!; for i in $(seq 480); do kill -0 $P 2>/dev/null || break; sleep 1; done; kill $P 2>/dev/null && echo "TIMED OUT"; cat "$1.log"; grep -q RESULT "$1.log" && ! grep -q -e WRONG -e pageError "$1.log"; }
-          run one.run.js; run two.run.js
-          curl -s http://127.0.0.1:8098/_state; echo; ls -R "$HOME/Library/Application Support/Stock Register Test"
+          run one.run.js
+          BOX=$(grep -o '"boxKey": "[^"]*"' one.run.js.log | cut -d'"' -f4); sudo safaridriver --enable; python3 safari.py "$BOX" | tee safari.log; grep -q RESULT safari.log
+          run two.run.js
+          U="$HOME/Library/Application Support/Stock Register Test"; rm -rf "$U"; mkdir -p "$U/Registers"
+          echo '{"date":"2026-12-18","people":"4","totals":[null,null],"rows":[{"p":{"gsm":240,"dia":8,"len":null,"wrap":null,"colour":"White"},"mark":null,"open":5,"made":null,"out":null,"left":5,"fix":[0,0,0,0],"rd":null,"nm":0}],"prod":[],"slit":{"gsm":null,"kg":null},"audit":[]}' > "$U/Registers/2026-12-18.json"
+          run three.run.js; ls "$U"
+          curl -s http://127.0.0.1:8098/_state; echo; ls -aR "$HOME/Library/Application Support/Stock Register Test" | head -40
       - name: Make the DMG
         run: |
           mkdir stage; ditto "out/Stock Register.app" "stage/Stock Register.app"; ln -s /Applications stage/Applications
