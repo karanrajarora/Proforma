@@ -851,13 +851,56 @@ function worker(){if(W)return W;const src=$('#ocr').textContent+';let L=0;onmess
 async function runOcr(img,quad,near,prev,expect){const O=RegisterOCR;const local=()=>{if(!runOcr.l){O.loadNet(JSON.parse($('#model').textContent));runOcr.l=1;}const r=O.read(img,quad,prev,near,expect);return{r:O.slim(r),page:r.page.data.buffer};};let w;try{w=worker();}catch(e){await new Promise(r=>setTimeout(r,60));return local();}
   const out=await new Promise(r=>{const id=++wid;wait[id]=r;w.postMessage({id,img,quad,near,prev,expect,model:$('#model').textContent});});if(out.err==='worker')return local();if(out.err)throw new Error(out.err);return out;}
 const loadImg=u=>new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=u;});
+/* Opens a JPEG exactly the way Chrome does (libjpeg: accurate integer transform, smooth colour upsampling), so every browser and the Mac app read the same pixels.
+   Returns null for anything unusual; the browser's own decoder is used then. */
+function openJpeg(b){try{const ZZ=[0,1,8,16,9,2,3,10,17,24,32,25,18,11,4,5,12,19,26,33,40,48,41,34,27,20,13,6,7,14,21,28,35,42,49,56,57,50,43,36,29,22,15,23,30,37,44,51,58,59,52,45,38,31,39,46,53,60,61,54,47,55,62,63];
+  const u16=p=>b[p]<<8|b[p+1];if(u16(0)!==0xFFD8)return null;let p=2,F=null,ri=0,adobe=-1;const Q=[],DC=[],AC=[];
+  const huff=(L,V)=>{const look=new Int32Array(65536).fill(-1);let c=0,k=0;for(let n=1;n<=16;n++){for(let i=0;i<L[n-1];i++,k++,c++){const s=c<<(16-n);look.fill(n<<8|V[k],s,s+(1<<(16-n)));}c<<=1;}return look;};
+  for(;;){while(b[p]!==0xFF)if(++p>=b.length)return null;while(b[p]===0xFF)p++;const m=b[p++];if(m===0xD9)break;const len=u16(p),e=p+len;let q=p+2;
+    if(m===0xDB)while(q<e){const t=b[q++],T=new Int32Array(64);for(let i=0;i<64;i++){T[ZZ[i]]=t>>4?u16(q):b[q];q+=t>>4?2:1;}Q[t&15]=T;}
+    else if(m===0xC4)while(q<e){const t=b[q++],L=b.subarray(q,q+16);let n=0;for(const x of L)n+=x;q+=16;(t>>4?AC:DC)[t&15]=huff(L,b.subarray(q,q+n));q+=n;}
+    else if(m===0xDD)ri=u16(q);else if(m===0xEE&&b[q]===65&&b[q+1]===100)adobe=b[q+11];
+    else if(m===0xE1&&b[q]===69&&b[q+1]===120&&b[q+2]===105&&b[q+3]===102){const t=q+6,le=b[t]===73,r2=o=>le?b[o]|b[o+1]<<8:u16(o),o0=t+(le?b[t+4]|b[t+5]<<8:u16(t+6)),n=r2(o0);for(let i=0;i<n;i++)if(r2(o0+2+i*12)===0x112&&r2(o0+10+i*12)>1)return null;}
+    else if(m===0xE2&&b[q]===73&&b[q+1]===67&&b[q+2]===67)return null;
+    else if(m===0xC0||m===0xC1||m===0xC2){if(b[q]!==8)return null;F={prog:m===0xC2,h:u16(q+1),w:u16(q+3),c:[]};const n=b[q+5];if(n!==3)return null;for(let i=0;i<n;i++)F.c.push({id:b[q+6+i*3],H:b[q+7+i*3]>>4,V:b[q+7+i*3]&15,tq:b[q+8+i*3]});
+      const[Y,U,W]=F.c;if(U.H!==1||U.V!==1||W.H!==1||W.V!==1||!(Y.H===2&&Y.V===2||Y.H===2&&Y.V===1||Y.H===1&&Y.V===1))return null;F.mx=Math.ceil(F.w/(8*Y.H));F.my=Math.ceil(F.h/(8*Y.V));for(const c of F.c){c.bw=F.mx*c.H;c.bh=F.my*c.V;c.nx=Math.ceil(Math.ceil(F.w*c.H/Y.H)/8);c.ny=Math.ceil(Math.ceil(F.h*c.V/Y.V)/8);c.k=new Int16Array(c.bw*c.bh*64);c.dc=0;}}
+    else if(m>=0xC3&&m<=0xCF&&m!==0xC8&&m!==0xCC)return null;
+    else if(m===0xDA){const n=b[q++],S=[];for(let i=0;i<n;i++,q+=2){const c=F.c.find(x=>x.id===b[q]);c.td=DC[b[q+1]>>4];c.ta=AC[b[q+1]&15];S.push(c);}const ss=b[q],se=b[q+1],ah=b[q+2]>>4,al=b[q+2]&15;p=scan(e,S,ss,se,ah,al);continue;}
+    p=e;}
+  function scan(o,S,ss,se,ah,al){let buf=0,cnt=0,eob=0,end=false;const fill=()=>{while(cnt<=16){let v=0;if(!end){v=b[o];if(v===0xFF){if(b[o+1]===0)o+=2;else{end=true;v=0;}}else if(v===undefined){end=true;v=0;}else o++;}buf=(buf<<8|v)&0x7FFFFFFF;cnt+=8;}},
+      bits=n=>{if(!n)return 0;fill();cnt-=n;return buf>>cnt&(1<<n)-1;},sym=T=>{fill();const x=T[buf>>(cnt-16)&65535];if(x<0)throw 0;cnt-=x>>8;return x&255;},ext=n=>{const v=bits(n);return v<1<<(n-1)?v-(1<<n)+1:v;};
+    const blk=(c,at)=>{const k=c.k;if(!F.prog){const t=sym(c.td);k[at]=c.dc+=t?ext(t):0;for(let i=1;i<64;){const x=sym(c.ta),s=x&15,r=x>>4;if(!s){if(r<15)break;i+=16;continue;}i+=r;k[at+ZZ[i++]]=ext(s);}return;}
+      if(ss===0){if(!ah){const t=sym(c.td);c.dc+=t?ext(t):0;k[at]=c.dc<<al;}else if(bits(1))k[at]|=1<<al;return;}
+      if(!ah){if(eob){eob--;return;}for(let i=ss;i<=se;){const x=sym(c.ta),s=x&15,r=x>>4;if(!s){if(r<15){eob=(1<<r)-1+(r?bits(r):0);break;}i+=16;continue;}i+=r;k[at+ZZ[i++]]=ext(s)*(1<<al);}return;}
+      const p1=1<<al,m1=-1<<al;let i=ss;const fix=z=>{if(bits(1)&&!(k[z]&p1))k[z]+=k[z]>=0?p1:m1;};if(!eob){for(;i<=se;i++){const x=sym(c.ta);let s=x&15,r=x>>4,v=0;if(s)v=bits(1)?p1:m1;else if(r!==15){eob=(1<<r)+(r?bits(r):0);break;}for(;i<=se;i++){const z=at+ZZ[i];if(k[z])fix(z);else{if(--r<0)break;}}if(v&&i<=se)k[at+ZZ[i]]=v;}}
+      if(eob){for(;i<=se;i++){const z=at+ZZ[i];if(k[z])fix(z);}eob--;}};
+    const one=S.length===1,c0=S[0],N=one?c0.nx*c0.ny:F.mx*F.my;S.forEach(c=>c.dc=0);
+    for(let i=0;i<N;i++){if(ri&&i&&i%ri===0){cnt=0;buf=0;eob=0;end=false;while(!(b[o]===0xFF&&b[o+1]>=0xD0&&b[o+1]<=0xD7)){if(b[o]===0xFF&&b[o+1]>0&&b[o+1]!==0xFF)return o;if(++o>=b.length)return o;}o+=2;S.forEach(c=>c.dc=0);}
+      if(one)blk(c0,((i/c0.nx|0)*c0.bw+i%c0.nx)*64);else{const mx=i%F.mx,my=i/F.mx|0;for(const c of S)for(let v=0;v<c.V;v++)for(let h=0;h<c.H;h++)blk(c,((my*c.V+v)*c.bw+mx*c.H+h)*64);}}
+    while(!(b[o]===0xFF&&b[o+1]!==0&&b[o+1]!==0xFF&&!(b[o+1]>=0xD0&&b[o+1]<=0xD7)))if(++o>=b.length)break;return o;}
+  // jidctint: 13-bit constants, two passes
+  const ws=new Int32Array(64),lim=v=>v<0?0:v>255?255:v;
+  for(const c of F.c){const q=Q[c.tq],k=c.k,W=c.bw*8,out=c.px=new Uint8Array(W*c.bh*8);c.W=W;
+    for(let by=0;by<c.bh;by++)for(let bx=0;bx<c.bw;bx++){const at=(by*c.bw+bx)*64;
+      for(let pass=0;pass<2;pass++)for(let n=0;n<8;n++){let a,st,G;if(!pass){st=8;G=i=>k[at+n+i*8]*q[n+i*8];}else{G=i=>ws[n*8+i];}
+        const d0=G(0),d1=G(1),d2=G(2),d3=G(3),d4=G(4),d5=G(5),d6=G(6),d7=G(7);
+        let z1=Math.imul(d2+d6,4433),t2=z1+Math.imul(d6,-15137),t3=z1+Math.imul(d2,6270),t0=(d0+d4)<<13,t1=(d0-d4)<<13;const e0=t0+t3|0,e3=t0-t3|0,e1=t1+t2|0,e2=t1-t2|0;
+        t0=d7;t1=d5;t2=d3;t3=d1;z1=t0+t3;let z2=t1+t2,z3=t0+t2,z4=t1+t3;const z5=Math.imul(z3+z4,9633);t0=Math.imul(t0,2446);t1=Math.imul(t1,16819);t2=Math.imul(t2,25172);t3=Math.imul(t3,12299);z1=Math.imul(z1,-7373);z2=Math.imul(z2,-20995);z3=Math.imul(z3,-16069)+z5;z4=Math.imul(z4,-3196)+z5;t0=t0+z1+z3|0;t1=t1+z2+z4|0;t2=t2+z2+z3|0;t3=t3+z1+z4|0;
+        const E=[e0+t3|0,e1+t2|0,e2+t1|0,e3+t0|0,e3-t0|0,e2-t1|0,e1-t2|0,e0-t3|0];if(!pass)for(a=0;a<8;a++)ws[n+a*8]=E[a]+1024>>11;else{const o=(by*8+n)*W+bx*8;for(a=0;a<8;a++)out[o+a]=lim((E[a]+131072>>18)+128);}}}}
+  // colour: the triangle filter libjpeg uses for half-size chroma
+  const w=F.w,h=F.h,[Y,B,R]=F.c,cw=Math.ceil(w/Y.H),ch=Math.ceil(h/Y.V),up=c=>{const o=new Uint8Array((cw*Y.H)*(ch*Y.V)),OW=cw*Y.H,s=c.px,W=c.W;if(Y.H===1){for(let y=0;y<h;y++)o.set(s.subarray(y*W,y*W+cw),y*OW);return{o,OW};}
+    const rowsN=c.bh*8;for(let y=0;y<h;y++){if(Y.V===1){const r=y*W,q=y*OW;if(cw<3){for(let x=0;x<cw;x++)o[q+2*x]=o[q+2*x+1]=s[r+x];continue;}o[q]=s[r];o[q+1]=s[r]*3+s[r+1]+2>>2;for(let x=1;x<cw-1;x++){const v=s[r+x]*3;o[q+2*x]=v+s[r+x-1]+1>>2;o[q+2*x+1]=v+s[r+x+1]+2>>2;}o[q+2*cw-2]=s[r+cw-1]*3+s[r+cw-2]+1>>2;o[q+2*cw-1]=s[r+cw-1];continue;}
+      const r=y>>1,n=y&1?Math.min(ch-1,r+1):Math.max(0,r-1),a=r*W,d=n*W,q=y*OW,S=x=>s[a+x]*3+s[d+x];if(cw<3){for(let x=0;x<cw;x++)o[q+2*x]=o[q+2*x+1]=S(x)*4+8>>4;continue;}let l=S(0),t=l,nx=S(1);o[q]=t*4+8>>4;o[q+1]=t*3+nx+7>>4;for(let x=1;x<cw-1;x++){l=t;t=nx;nx=S(x+1);o[q+2*x]=t*3+l+8>>4;o[q+2*x+1]=t*3+nx+7>>4;}l=t;t=nx;o[q+2*cw-2]=t*3+l+8>>4;o[q+2*cw-1]=t*4+7>>4;}return{o,OW};};
+  if(adobe===0)return null;const U=up(B),V=up(R),D=new Uint8ClampedArray(w*h*4),cr=new Int32Array(256),cb=new Int32Array(256),gr=new Int32Array(256),gb=new Int32Array(256);for(let i=0;i<256;i++){const x=i-128;cr[i]=91881*x+32768>>16;cb[i]=116130*x+32768>>16;gr[i]=-46802*x;gb[i]=-22554*x+32768;}
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const l=Y.px[y*Y.W+x],u=U.o[y*U.OW+x],v=V.o[y*V.OW+x],o=(y*w+x)*4;D[o]=l+cr[v];D[o+1]=l+(gb[u]+gr[v]>>16);D[o+2]=l+cb[u];D[o+3]=255;}
+  return{w,h,data:D};}catch(e){return null;}}
 /* photos are made smaller here, not by the browser, so Safari, Chrome and the Mac app all see exactly the same picture */
-function toPixels(im,max){const w=im.naturalWidth,h=im.naturalHeight,s=Math.min(1,max/Math.max(w,h)),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);let d=x.getImageData(0,0,w,h);if(s===1)return{c,img:{w,h,data:d.data}};
+function toPixels(im,max){const w=im.naturalWidth,h=im.naturalHeight,s=Math.min(1,max/Math.max(w,h)),c=document.createElement('canvas');c.width=w;c.height=h;if(s===1){const m=/^data:image\/jpeg;base64,/.exec(im.src),raw=im.raw||(m&&Uint8Array.from(atob(im.src.slice(m[0].length)),k=>k.charCodeAt(0))),j=raw&&openJpeg(raw);if(j&&j.w===w&&j.h===h)return{c,img:j};}const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);let d=x.getImageData(0,0,w,h);if(s===1)return{c,img:{w,h,data:d.data}};
   const W=Math.round(w*s),H=Math.round(h*s),src=d.data,out=new Uint8ClampedArray(W*H*4),row=new Float64Array(W*3*h),span=(n,N)=>{const o=[];for(let i=0;i<N;i++){const a=i*n/N,b=(i+1)*n/N,l=[];for(let k=Math.floor(a);k<b&&k<n;k++)l.push([k,Math.min(b,k+1)-Math.max(a,k)]);const t=l.reduce((q,e)=>q+e[1],0);o.push(l.map(e=>[e[0],e[1]/t]));}return o;},X=span(w,W),Y=span(h,H);
   for(let y=0;y<h;y++)for(let i=0;i<W;i++){let r=0,g=0,b=0;for(const[k,q]of X[i]){const p=(y*w+k)*4;r+=src[p]*q;g+=src[p+1]*q;b+=src[p+2]*q;}const o=(y*W+i)*3;row[o]=r;row[o+1]=g;row[o+2]=b;}
   for(let j=0;j<H;j++)for(let i=0;i<W;i++){let r=0,g=0,b=0;for(const[k,q]of Y[j]){const o=(k*W+i)*3;r+=row[o]*q;g+=row[o+1]*q;b+=row[o+2]*q;}const p=(j*W+i)*4;out[p]=Math.round(r);out[p+1]=Math.round(g);out[p+2]=Math.round(b);out[p+3]=255;}
   c.width=W;c.height=H;d=null;return{c,img:{w:W,h:H,data:out}};}
-async function readFile(f){if(busy)return;const u=URL.createObjectURL(f);let im;try{im=await loadImg(u);}catch(e){ask(`<h2>This photo can’t be opened here</h2><p>Save it as a JPEG or PNG and try again. Photos sent through WhatsApp already are.</p><div class="acts"><button class="btn go" data-x>OK</button></div>`);return;}
+async function readFile(f){if(busy)return;const u=URL.createObjectURL(f);let im;try{im=await loadImg(u);im.raw=new Uint8Array(await f.arrayBuffer());}catch(e){ask(`<h2>This photo can’t be opened here</h2><p>Save it as a JPEG or PNG and try again. Photos sent through WhatsApp already are.</p><div class="acts"><button class="btn go" data-x>OK</button></div>`);return;}
   const m=/(20\d\d)-?(\d\d)-?(\d\d)/.exec(f.name);let near=m?`${m[1]}-${m[2]}-${m[3]}`:today();if(isNaN(dt(near))||near>today())near=today();await readImg(im,null,f.day||near,f.day);URL.revokeObjectURL(u);}
 const uncol=c=>c==='Black'?'B':c;
 const asPrev=b=>b?b.rows.map(r=>[r.p.gsm,r.p.dia,r.p.len,r.p.wrap,uncol(r.p.colour),r.left??calc(r)]):null;
