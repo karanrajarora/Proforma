@@ -55,10 +55,17 @@ enum Box {
     static var kept: SymmetricKey?
     static func key() throws -> SymmetricKey {
         if let k = kept { return k }
+        // the lock code is kept in one file beside the data it protects, so it can never change by itself
+        let f = Store.root.appendingPathComponent("phone.lock")
+        if let d = try? Data(contentsOf: f), d.count == 32 { kept = SymmetricKey(data: d); return kept! }
+        let k = found() ?? SymmetricKey(size: .bits256)
+        try k.withUnsafeBytes { Data($0) }.write(to: f, options: .atomic); try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: f.path); kept = k; return k
+    }
+    // the first version kept it in the Keychain
+    static func found() -> SymmetricKey? {
         var r: CFTypeRef?; var a = q; a[kSecReturnData as String] = true; let st = SecItemCopyMatching(a as CFDictionary, &r)
-        if st == errSecSuccess, let d = r as? Data, d.count == 32 { kept = SymmetricKey(data: d); return kept! }
-        guard st == errSecItemNotFound else { throw Fail("No key") }
-        let k = SymmetricKey(size: .bits256); var n = q; n[kSecValueData as String] = k.withUnsafeBytes { Data($0) }; guard SecItemAdd(n as CFDictionary, nil) == errSecSuccess else { throw Fail("No key") }; kept = k; return k
+        if st == errSecSuccess, let d = r as? Data, d.count == 32 { return SymmetricKey(data: d) }
+        return nil
     }
     static func text() throws -> String { try key().withUnsafeBytes { Data($0) }.base64EncodedString().replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "") }
     static func seal(_ t: String) throws -> String { guard let d = try AES.GCM.seal(Data(t.utf8), using: key()).combined else { throw Fail("Not sealed") }; return d.base64EncodedString() }
@@ -68,10 +75,11 @@ struct Fail: Error { let m: String; init(_ m: String) { self.m = m } }
 
 // MARK: the GitHub key, in the Mac's Keychain. It is never handed to the page
 enum Key {
-    static let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: keyService, kSecAttrAccount as String: "github"]
-    static func read() -> String? { var r: CFTypeRef?; var a = q; a[kSecReturnData as String] = true; guard SecItemCopyMatching(a as CFDictionary, &r) == errSecSuccess, let d = r as? Data else { return nil }; return String(data: d, encoding: .utf8) }
+    static func item(_ who: String) -> [String: Any] { [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: keyService, kSecAttrAccount as String: who] }
+    static let q = item("github")
+    static func read(_ who: String = "github") -> String? { var r: CFTypeRef?; var a = item(who); a[kSecReturnData as String] = true; guard SecItemCopyMatching(a as CFDictionary, &r) == errSecSuccess, let d = r as? Data else { return nil }; return String(data: d, encoding: .utf8) }
     static func exists() -> Bool { SecItemCopyMatching(q as CFDictionary, nil) == errSecSuccess }
-    static func save(_ k: String) -> Bool { SecItemDelete(q as CFDictionary); var a = q; a[kSecValueData as String] = Data(k.utf8); return SecItemAdd(a as CFDictionary, nil) == errSecSuccess }
+    static func save(_ k: String, _ who: String = "github") -> Bool { SecItemDelete(item(who) as CFDictionary); var a = item(who); a[kSecValueData as String] = Data(k.utf8); return SecItemAdd(a as CFDictionary, nil) == errSecSuccess }
 }
 
 // MARK: the page's own files
@@ -144,6 +152,8 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDele
             case "seal": r(try Box.seal(s(1)), nil)
             case "open": r(try Box.open(s(1)), nil)
             case "box-key": r(try Box.text(), nil)
+            case "oper-set": guard s(1).range(of: "^[A-Za-z0-9_-]{20,300}$", options: .regularExpression) != nil, Key.save(s(1), "operator") else { throw Fail("Not saved") }; r(true, nil)
+            case "oper-get": r(Key.read("operator"), nil)
             case "point-has": r(Point.exists, nil)
             case "point-use": try Point.use(); r(true, nil)
             case "live":
