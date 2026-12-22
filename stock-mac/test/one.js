@@ -5,7 +5,7 @@ await until(()=>$('#drop'));A('opens',$('h1').innerText==='Stock available');
 const want=/*EXPECTED*/,pics=/*PICS*/;
 for(const f in pics){const im=await loadImg(pics[f]),px=toPixels(im,1600),t0=performance.now(),o=await runOcr(px.img,null,'2026-12-21',null,null),sec=Math.round(performance.now()-t0)/1000,got=o.r.rows.map(x=>[x.name.gsm,x.name.dia,x.name.len,x.name.colour,...x.v]),n=want[f].flat().length,same=JSON.stringify(got)===JSON.stringify(want[f]),bad=want[f].flatMap((r,i)=>r.map((v,k)=>got[i]&&got[i][k]===v?null:[i,k,v,got[i]&&got[i][k]]).filter(Boolean));
   if(f!=='big.jpg')A(f+' reads the same as Chrome',same,bad.length?bad:sec+' s');else R['photo '+f]=`${n-bad.length} of ${n} the same, ${sec} s`+(bad.length?' '+JSON.stringify(bad):'');
-  if(f==='p1.jpg'){const e=toPixels(await loadImg(pics['exact.png']),1600).img.data,d=px.img.data;let m=0,s=0;for(let i=0;i<d.length;i++){const q=Math.abs(d[i]-e[i]);s+=q;if(q>m)m=q;}R['photo decoding differs by']=`${(s/d.length).toFixed(3)} on average, ${m} at most (of 255)`;}}
+}
 A('worker',!!W);const u=pics['p1.jpg'];
 // the whole path a person takes: choose a file, give the date, save
 const bin=Uint8Array.from(atob(u.split(',')[1]),c=>c.charCodeAt(0)),f=new File([bin],'page.jpg',{type:'image/jpeg'}),dt=new DataTransfer();dt.items.add(f);$('#file').files=dt.files;$('#file').dispatchEvent(new Event('change',{bubbles:true}));
