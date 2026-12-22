@@ -1,1 +1,1 @@
-Sizes and names are read better, every edit shows everywhere, History with Undo, runway for boxes and film
+Operator page: Back and Home buttons, album button in neon, refresh always opens the upload screen
