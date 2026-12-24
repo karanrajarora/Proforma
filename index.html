@@ -599,7 +599,7 @@ body{overflow:hidden}
   <header class="top"><div class="ttl">Proforma Invoice</div><div class="sp"></div><button class="btn theme-btn" id="btnTheme" aria-label="Switch light or dark mode" title="Light / dark mode"><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg></button><button class="btn" id="btnNew">New</button></header>
   <div class="cols">
     <main class="pane form" id="form"></main>
-    <section class="pane prev" id="preview"><div class="pv-tabs"><div class="pseg" role="tablist"><button data-pv="inv" class="on" role="tab">Proforma</button><button data-pv="card" role="tab">Order card</button></div><button class="btn green pv-dl" data-cardpng hidden>Card PNG</button></div><div class="pv-scroll" id="pvScroll"><div class="paper-wrap" id="paperWrap"></div></div></section>
+    <section class="pane prev" id="preview"><div class="pv-tabs"><div class="pseg" role="tablist"><button data-pv="inv" class="on" role="tab">Proforma</button><button data-pv="card" role="tab">Order card</button></div><button class="btn green pv-dl" data-cardpng hidden>Download PNG</button></div><div class="pv-scroll" id="pvScroll"><div class="paper-wrap" id="paperWrap"></div></div></section>
   </div>
   <nav class="bar">
     <div class="seg"><button data-view="edit" class="on">Edit</button><button data-view="preview">Preview</button></div>
@@ -1122,7 +1122,8 @@ let db = { invoices:[], currentId:null, counter:START_NUMBER, askedBackup:false,
 let cur = null, query = '', saveTimer = null, storageOK = true;
 
 const blankItem = kind => ({ id:uid(), kind:kind || 'straw', name: kind === 'other' ? '' : 'Paper Straw', mm:'', inch:'', colour:'Mix', colourOther:'', pktStraws:'50', boxPkt:'100', wrap:false, hsn: kind === 'other' ? '' : HSN_DEFAULT, boxes:'', taxed:kind !== 'other', note:'', qty:'', price:'' });
-const nextNumber = () => PREFIX + (db.counter || START_NUMBER);
+const NUM_DEFAULT = 'SEI-Proforma';
+const nextNumber = () => NUM_DEFAULT;
 /* the counter only moves when a number is really used (first edit, duplicate, or a number typed by hand) */
 function commitNumber(inv){
   const m = new RegExp('^' + PREFIX + '(\\d+)$', 'i').exec(String(inv.number || '').trim());
@@ -2239,7 +2240,7 @@ function renderForm(){
     <div class="row"><label for="f-cardprice" style="width:auto">Show price per packet</label><span class="switch"><input id="f-cardprice" type="checkbox" data-f="cardPrice" ${v.cardPrice ? 'checked' : ''}><i></i></span></div>
     <div class="row"><label for="f-dby">Dispatch by</label><span class="inline"><input id="f-dby" type="date" data-f="dispatchBy" value="${esc(v.dispatchBy || '')}" style="flex:none;width:150px"></span></div>
     <div class="row full ta"><textarea id="f-cardnotes" data-f="cardNotes" rows="3" placeholder="Notes for the team (optional). Printed at the bottom of the card.">${esc(v.cardNotes || '')}</textarea></div>
-    <div class="row btns"><button class="btn" data-act="card-pv">Preview card</button><button class="btn green" data-act="card-png">Download card PNG</button></div>
+    <div class="row btns"><button class="btn" data-act="card-pv">Preview card</button><button class="btn green" data-act="card-png">Download Order Card</button></div>
   </div><div class="hint" style="border:0;padding:8px 4px 0">Customer, sizes, colours, packing and quantities only. Notes on an item (GSM, print, etc.) show on the card.</div></section>`;
   renderItems();
   qfGrow($('#qf-text'));
@@ -2515,6 +2516,7 @@ function loadDraft(){
   try {
     const d = JSON.parse(localStorage.getItem(DRAFT) || 'null'); if (!d || !d.cur || !Array.isArray(d.cur.items)) return;
     db.counter = d.counter || START_NUMBER; db.tint = d.tint || 'gray'; cur = d.cur;
+    if (/^SE\d+$/i.test(String(cur.number || '').trim())) cur.number = NUM_DEFAULT;
     cur.address ??= ''; cur.tint ||= 'gray'; cur.roundOff ??= false; cur.taxName ||= 'GST'; cur.taxRate ??= '18';
     cur.items.forEach(it => { it.kind ||= 'straw'; it.note ??= ''; it.boxes ??= ''; it.taxed ??= true; });
   } catch {}
