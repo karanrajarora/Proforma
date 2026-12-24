@@ -343,7 +343,7 @@ body.desktop .app.noside .toolbar{padding-left:84px}
 .sw:hover{transform:scale(1.08)}
 </style>
 <section class="preview" id="preview">
-  <div class="pv-bar drag"><span>Live preview · 2 pages, A4</span><button class="icon" id="btnClosePv" title="Hide preview" aria-label="Hide preview"></button><div class="seg nodrag"><button data-view="edit" class="on">Edit</button><button data-view="preview">Preview</button></div></div>
+  <div class="pv-bar drag"><span id="pvLabel">Live preview · 2 pages, A4</span><div class="pv-mid nodrag"><div class="pseg" role="tablist"><button data-pv="inv" class="on" role="tab">Proforma</button><button data-pv="card" role="tab">Order card</button></div><button class="btn green" data-cardpng hidden>Card PNG</button></div><button class="icon" id="btnClosePv" title="Hide preview" aria-label="Hide preview"></button><div class="seg nodrag"><button data-view="edit" class="on">Edit</button><button data-view="preview">Preview</button></div></div>
   <div class="pv-scroll" id="pvScroll"><div class="paper-wrap" id="paperWrap"></div></div>
 </section>
 
@@ -366,6 +366,56 @@ body.desktop .app.noside .toolbar{padding-left:84px}
 .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);background:rgba(58,58,62,.97);border:1px solid var(--line-2);color:var(--text);padding:9px 14px;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:80;max-width:min(520px,calc(100vw - 32px));font-size:12.5px}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 #stage{position:fixed;left:-10000px;top:0;width:794px}
+.pv-mid{display:flex;align-items:center;gap:8px}
+.pseg{display:inline-flex;background:var(--bg-2);border:1px solid var(--line);border-radius:9px;padding:2px}
+.pseg button{border:0;background:none;color:var(--text-2);font:600 12px Inter,system-ui,sans-serif;padding:5px 11px;border-radius:7px;cursor:pointer;line-height:1}
+.pseg button.on{background:var(--accent);color:#fff}.pseg button[data-pv=card].on{background:#2e9d68}
+.btn.green{background:#2e9d68;color:#fff}.btn.green:hover{background:#278a5b}
+.h3-note{font-size:11px;font-weight:500;color:var(--text-3);margin-left:8px;text-transform:none;letter-spacing:0}
+.row.btns{gap:10px}.row.btns .btn{flex:1;justify-content:center;height:34px}.row.btns .btn:not(.primary):not(.green){background:var(--bg-3);border:1px solid var(--line);color:var(--text)}
+/* order card (printable) */
+.oc .page{width:794px;min-height:0;background:#fff;color:#26262a;padding:40px 46px 34px;display:flex;flex-direction:column;font-family:Inter,system-ui,sans-serif}
+.oc .page>*{flex-shrink:0}
+.oc .h{display:flex;justify-content:space-between;align-items:center}
+.oc .brand{display:flex;align-items:center;gap:14px}.oc .brand svg{width:52px;height:52px}
+.oc .brand b{display:block;font-size:20px;font-weight:800;letter-spacing:.2px}.oc .brand span{display:block;font-size:12px;color:#6b6b73;margin-top:3px}
+.oc .ttl{text-align:right}.oc .ttl b{display:block;font-size:30px;font-weight:800;letter-spacing:-.3px}.oc .ttl span{display:block;font-size:12.5px;color:#6b6b73;margin-top:4px}
+.oc .vbar{height:4px;background:#2e9d68;border-radius:2px;margin:20px 0 22px}
+.oc .lab{display:block;font-size:11px;font-weight:700;letter-spacing:.9px;text-transform:uppercase;color:#6b6b73;margin-bottom:6px}
+.oc .lab i{font-style:normal;font-weight:600;text-transform:none;letter-spacing:0;color:#9a9aa2;margin-left:4px}
+.oc .otop{display:flex;gap:16px;margin-bottom:22px}
+.oc .cu{flex:1;background:#f3f3f5;border-radius:14px;padding:18px 20px}
+.oc .cu b{display:block;font-size:28px;font-weight:800;letter-spacing:-.3px;line-height:1.15}.oc .cu small{display:block;font-size:12.5px;color:#6b6b73;margin-top:6px}
+.oc .du{width:240px;background:#e2f4ea;border:2px solid #2e9d68;border-radius:14px;padding:16px 18px}
+.oc .du .lab{color:#1d7a4d}.oc .du b{display:block;font-size:22px;font-weight:800;color:#26262a;line-height:1.15}.oc .du small{display:block;font-size:12.5px;color:#1d7a4d;font-weight:600;margin-top:5px}
+.oc .tbl{border-top:2px solid #26262a}
+.oc .th,.oc .tr{display:grid;grid-template-columns:34px 1.5fr 1fr 1.25fr 1.35fr;column-gap:14px;align-items:center}
+.oc.wp .th,.oc.wp .tr{grid-template-columns:28px 1.75fr .85fr 1.1fr 1fr .78fr;column-gap:12px}.oc .it b{white-space:nowrap}
+.oc .th{font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:#6b6b73;padding:10px 0;border-bottom:1px solid #d9d9de}
+.oc .tr{padding:16px 0;border-bottom:1px solid #e6e6ea}
+.oc .tr.empty{display:block;color:#9a9aa2;text-align:center;font-size:14px}
+.oc .n{font-size:15px;font-weight:700;color:#9a9aa2;text-align:center}.oc .th .n{text-align:center}
+.oc .it b{display:block;font-size:20px;font-weight:800;letter-spacing:-.2px;line-height:1.2}
+.oc .it .k{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:12.5px;color:#6b6b73;margin-top:4px}
+.oc .otag{font-size:11px;font-weight:700;color:#1d7a4d;background:#e2f4ea;border-radius:6px;padding:3px 7px}
+.oc .col{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700}
+.oc .osw{width:18px;height:18px;border-radius:50%;border:1.5px solid #c9c9cf;flex:none}
+.oc .pk{font-size:13px;color:#4a4a52;line-height:1.55}.oc .pk b{color:#26262a}
+.oc .q{text-align:right}.oc .q .big{display:block;font-size:22px;font-weight:800;letter-spacing:-.2px}.oc .q small{display:block;font-size:12.5px;color:#6b6b73;margin-top:2px;white-space:nowrap}
+.oc .pr{text-align:right}.oc .pr b{display:block;font-size:16px;font-weight:700}.oc .pr small{display:block;font-size:11.5px;color:#6b6b73;margin-top:2px}
+.oc .nt{grid-column:2/-1;margin-top:10px;background:#f6f6f8;border-radius:8px;padding:8px 12px;font-size:13.5px;line-height:1.45}
+.oc .nt span{font-size:10.5px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:#1d7a4d;margin-right:8px}
+.oc .mute{color:#b0b0b8;font-weight:500}
+.oc .foot{display:flex;align-items:flex-start;gap:16px;margin-top:18px}.oc .foot>div:first-child{flex:1;min-width:0}
+.oc .nts{background:#f3f3f5;border-left:4px solid #2e9d68;border-radius:10px;padding:12px 16px;font-size:14px;line-height:1.5;color:#26262a}.oc .nts .lab{margin-bottom:4px;color:#1d7a4d}
+.oc .sum{display:flex;justify-content:flex-end;gap:8px;flex:none}
+.oc .sum div{background:#26262a;color:#fff;border-radius:12px;padding:11px 14px;min-width:0;text-align:right}
+.oc .sum div:first-child{background:#2e9d68}
+.oc .sum span{display:block;font-size:10px;white-space:nowrap;font-weight:700;letter-spacing:.8px;text-transform:uppercase;opacity:.85}
+.oc .sum b{display:block;font-size:22px;font-weight:800;margin-top:3px}
+.oc .ck{display:flex;align-items:center;gap:26px;margin-top:30px;padding-top:16px;border-top:1px solid #d9d9de;font-size:14px;font-weight:600;color:#4a4a52}
+.oc .ck span{display:flex;align-items:center;gap:9px}.oc .ck i{width:20px;height:20px;border:2px solid #26262a;border-radius:5px}
+.oc .ck .sig{margin-left:auto;font-weight:500;color:#6b6b73;gap:10px}.oc .ck .sig::after{content:'';width:150px;border-bottom:1.5px solid #9a9aa2;height:18px}
 @media print{
   @page{size:A4;margin:0}
   html,body{height:auto;overflow:visible;background:#fff}
@@ -1034,9 +1084,55 @@ function paymentLines(inv){
   }
   return L;
 }
-function paperHTML(inv){ return v2Doc(inv, 'two'); }
+function paperHTML(inv){ return RENDER_CARD ? cardDoc(inv) : v2Doc(inv, 'two'); }
+let RENDER_CARD = false, PV_CARD = false;
+/* ───────────── order card: a slip for the team, no money unless asked ───────────── */
+const CARD_DAY = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+function cardDue(iso){
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); if (!m) return null;
+  const d = new Date(+m[1], +m[2] - 1, +m[3]), t = new Date(); t.setHours(0, 0, 0, 0);
+  const n = Math.round((d - t) / 864e5);
+  return { day: CARD_DAY[d.getDay()], date: fmtDate(iso), rel: n === 0 ? 'today' : n === 1 ? 'tomorrow' : n > 1 ? `in ${n} days` : n === -1 ? 'yesterday' : `${-n} days ago` };
+}
+function cardColour(it){
+  const c = it.colour === 'Other' ? (it.colourOther || '').trim() : (it.colour === 'None' ? '' : (it.colour || ''));
+  const sw = { White:'#ffffff', Black:'#1f1f22', Mix:'linear-gradient(135deg,#d97757 0,#d97757 34%,#f2c14e 34%,#f2c14e 66%,#4a7fe0 66%,#4a7fe0 100%)' }[c] || '#c9c9cf';
+  return c ? `<span class="osw" style="background:${sw}"></span>${esc(c)}` : '<span class="mute">–</span>';
+}
+const cardN = x => (+x).toLocaleString('en-IN', { maximumFractionDigits:2 });
+function cardDoc(inv){
+  const its = inv.items.filter(it => num(it.qty) > 0 || num(it.boxes) > 0 || String(it.name || '').trim() && it.kind === 'other' && num(it.qty) > 0);
+  const price = !!inv.cardPrice, due = cardDue(inv.dispatchBy);
+  let tb = 0, tp = 0, ts = 0, allStraw = true;
+  const rows = its.map((it, i) => {
+    const straw = it.kind !== 'other', q = num(it.qty), ps = num(it.pktStraws), bx = boxCount(it);
+    if (!straw) allStraw = false;
+    if (straw){ tp += q; if (ps > 0) ts += q * ps; if (bx) tb += bx; }
+    const mm = shown(it.mm), inch = shown(it.inch);
+    const size = straw ? (mm && inch ? `${esc(mm)} mm × ${esc(inch)} inches` : mm ? `${esc(mm)} mm` : inch ? `${esc(inch)} inches` : esc((it.name || '').trim() || 'Paper Straw')) : esc((it.name || '').trim() || 'Item');
+    const kind = straw ? esc((it.name || '').trim() || 'Paper Straw') : '';
+    const pack = straw ? [shown(it.pktStraws) ? `<div><b>${esc(shown(it.pktStraws))}</b> straws / packet</div>` : '', shown(it.boxPkt) ? `<div><b>${esc(shown(it.boxPkt))}</b> packets / box</div>` : ''].join('') : '<span class="mute">–</span>';
+    const qty = straw
+      ? (bx ? `<b class="big">${cardN(bx)} ${bx === 1 ? 'box' : 'boxes'}</b><small>${cardN(q)} packets</small>${ps > 0 ? `<small>${cardN(q * ps)} straws</small>` : ''}` : `<b class="big">${cardN(q)} packets</b>${ps > 0 ? `<small>${cardN(q * ps)} straws</small>` : ''}`)
+      : `<b class="big">${cardN(q)}</b>`;
+    const note = String(it.note || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+    return `<div class="tr"><div class="n">${i + 1}</div><div class="it"><b>${size}</b>${kind || it.wrap ? `<span class="k">${kind}${it.wrap ? '<span class="otag">Individually wrapped</span>' : ''}</span>` : ''}</div><div class="col">${straw ? cardColour(it) : '<span class="mute">–</span>'}</div><div class="pk">${pack}</div><div class="q">${qty}</div>${price ? `<div class="pr">${num(it.price) > 0 ? `<b>${inr(num(it.price))}</b><small>per packet</small>` : '<span class="mute">–</span>'}</div>` : ''}${note.length ? `<div class="nt"><span>Note</span>${note.map(esc).join(' · ')}</div>` : ''}</div>`;
+  }).join('');
+  const addr = (inv.address || '').trim().split(/\r?\n/)[0];
+  return `<div class="doc oc${price ? ' wp' : ''}"><div class="page">
+  <div class="h"><div class="brand">${markSVG('', '#262626')}<div><b>${CO.name}</b><span>Order card · for production &amp; dispatch</span></div></div><div class="ttl"><b>Order Card</b><span>Ref ${esc(inv.number)} · ${esc(fmtDate(inv.date))}</span></div></div>
+  <div class="vbar"></div>
+  <div class="otop"><div class="cu"><span class="lab">Customer</span><b>${esc(inv.customer) || '&nbsp;'}</b>${addr ? `<small>${esc(addr)}</small>` : ''}</div>
+    ${due ? `<div class="du"><span class="lab">Dispatch by <i>tentative</i></span><b>${due.day}, ${esc(due.date)}</b><small>${due.rel}</small></div>` : ''}</div>
+  <div class="tbl"><div class="th"><div class="n">#</div><div>Size &amp; item</div><div>Colour</div><div>Packing</div><div class="q">Quantity</div>${price ? '<div class="pr">Price</div>' : ''}</div>${rows || '<div class="tr empty">No items with a quantity yet</div>'}</div>
+  <div class="foot">${(inv.cardNotes || '').trim() ? `<div class="nts"><span class="lab">Notes</span>${(inv.cardNotes || '').trim().split(/\r?\n/).map(x => x.trim()).filter(Boolean).map(x => `<div>${esc(x)}</div>`).join('')}</div>` : '<div></div>'}
+  ${its.length && allStraw ? `<div class="sum">${tb ? `<div><span>Total boxes</span><b>${cardN(tb)}</b></div>` : ''}<div><span>Total packets</span><b>${cardN(tp)}</b></div>${ts ? `<div><span>Total straws</span><b>${cardN(ts)}</b></div>` : ''}</div>` : ''}</div>
+  <div class="ck"><span><i></i>Made</span><span><i></i>Packed</span><span><i></i>Dispatched</span><span class="sig">Checked by</span></div>
+</div></div>`;
+}
+
 /* shrink page-1 item rows until the whole first page fits one A4 sheet */
-function fitDoc(doc){ return v2Fit(doc); }
+function fitDoc(doc){ return doc && doc.classList.contains('oc') ? null : v2Fit(doc); }
 
 /* ───────────── storage ───────────── */
 function loadLocal(){ try { const raw = localStorage.getItem(KEY); return raw ? JSON.parse(raw) : null; } catch { return null; } }
@@ -1841,7 +1937,13 @@ function renderForm(){
     <div class="hint" id="payHint"></div>
     <div class="row"><label for="f-ex">Ex-factory</label><span class="inline"><input class="txt" id="f-extext" data-f="exText" placeholder="Write your own line" value="${esc(v.exText)}" ${v.exMode === 'custom' ? '' : 'hidden'} autocomplete="off"><select id="f-ex" data-f="exMode"><option value="standard"${v.exMode === 'standard' ? ' selected' : ''}>Freight not included</option><option value="custom"${v.exMode === 'custom' ? ' selected' : ''}>Write my own…</option><option value="none"${v.exMode === 'none' ? ' selected' : ''}>Leave blank</option></select></span></div>
     <div class="row"><label for="f-del">Delivery</label><span class="inline"><input class="sm" id="f-deltext" data-f="deliveryText" placeholder="–" value="${esc(v.deliveryText)}" ${v.delivery === 'custom' ? '' : 'hidden'} autocomplete="off"><select id="f-del" data-f="delivery">${DELIVERY.map(d => `<option value="${d}"${v.delivery === d ? ' selected' : ''}>${d} working days</option>`).join('')}<option value="custom"${v.delivery === 'custom' ? ' selected' : ''}>Other number of days…</option><option value="none"${v.delivery === 'none' ? ' selected' : ''}>Don’t show</option></select></span></div>
-  </div><div class="hint" style="border:0;padding:8px 4px 0">A line with 0 or nothing in it is left off the invoice.</div></section>`;
+  </div><div class="hint" style="border:0;padding:8px 4px 0">A line with 0 or nothing in it is left off the invoice.</div></section>
+  <section class="group"><h3>Order card<span class="h3-note">for your team</span></h3><div class="card">
+    <div class="row"><label for="f-cardprice" style="width:auto">Show price per packet</label><span class="switch"><input id="f-cardprice" type="checkbox" data-f="cardPrice" ${v.cardPrice ? 'checked' : ''}><i></i></span></div>
+    <div class="row"><label for="f-dby">Dispatch by</label><span class="inline"><input id="f-dby" type="date" data-f="dispatchBy" value="${esc(v.dispatchBy || '')}" style="flex:none;width:150px"></span></div>
+    <div class="row full ta"><textarea id="f-cardnotes" data-f="cardNotes" rows="3" placeholder="Notes for the team (optional). Printed at the bottom of the card.">${esc(v.cardNotes || '')}</textarea></div>
+    <div class="row btns"><button class="btn" data-act="card-pv">Preview card</button><button class="btn green" data-act="card-png">Download card PNG</button></div>
+  </div><div class="hint" style="border:0;padding:8px 4px 0">Customer, sizes, colours, packing and quantities only. Notes on an item (GSM, print, etc.) show on the card.</div></section>`;
   renderItems();
 }
 function updateComputed(){
@@ -1930,6 +2032,8 @@ function onAct(e){
   if (a === 'qf-fill'){ qfFill(); return; }
   if (a === 'qf-undo'){ qfUndo(); return; }
   if (a === 'today'){ cur.date = todayISO(); $('#f-date').value = cur.date; touchEdit(); }
+  if (a === 'card-pv'){ if ($('#app').classList.contains('nopv')) togglePv(); setPvCard(true); if (innerWidth <= 1120){ $('#app').classList.add('view-preview'); document.querySelectorAll('.seg [data-view]').forEach(x => x.classList.toggle('on', x.dataset.view === 'preview')); fitPreview(); } $('#pvScroll').scrollTo({ top:0 }); return; }
+  if (a === 'card-png'){ exportAs('png', true, true); return; }
   if (a === 'add-item'){
     cur.items.push(blankItem(b.dataset.kind)); renderItems(); touchEdit();
     const last = $('#items').lastElementChild;
@@ -1940,9 +2044,16 @@ function onAct(e){
 }
 
 /* ───────────── preview ───────────── */
+function setPvCard(on){
+  PV_CARD = !!on;
+  document.querySelectorAll('.pseg [data-pv]').forEach(x => x.classList.toggle('on', (x.dataset.pv === 'card') === PV_CARD));
+  const d = document.querySelector('[data-cardpng]'); if (d) d.hidden = !PV_CARD;
+  const l = $('#pvLabel'); if (l) l.textContent = PV_CARD ? 'Order card · for the team' : 'Live preview · 2 pages, A4';
+  if (cur) renderPreview();
+}
 function renderPreview(){
   const wrap = $('#paperWrap');
-  wrap.innerHTML = paperHTML(cur);
+  RENDER_CARD = PV_CARD; try { wrap.innerHTML = paperHTML(cur); } finally { RENDER_CARD = false; }
   fitDoc(wrap.firstElementChild);
   fitPreview();
 }
@@ -1997,7 +2108,7 @@ async function makePDF(one){
   return pdf.output('blob');
 }
 const safeName = s => s.replace(/[^\p{L}\p{N} ._-]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
-const baseName = () => safeName(`Proforma Invoice ${cur.number}${cur.customer.trim() ? ' - ' + cur.customer.trim() : ''}`) || 'Proforma Invoice';
+const baseName = () => RENDER_CARD ? (safeName(`Order Card ${cur.number}${cur.customer.trim() ? ' - ' + cur.customer.trim() : ''}`) || 'Order Card') : (safeName(`Proforma Invoice ${cur.number}${cur.customer.trim() ? ' - ' + cur.customer.trim() : ''}`) || 'Proforma Invoice');
 let dlCap; const getDownloads = async () => { if (dlCap === undefined){ try { dlCap = (await window.claude?.use?.('downloads')) || null; } catch { dlCap = null; } } return dlCap; };
 async function saveFile(filename, blob, reveal){
   if (D?.fs && mirrorOn){
@@ -2017,11 +2128,11 @@ async function saveFile(filename, blob, reveal){
   throw new Error('This view can’t save files. Open the app on your Mac to export.');
 }
 let exporting = false;
-async function exportAs(kind, checked){
+async function exportAs(kind, checked, card){
   if (!cur || exporting) return;
   closeMenu();
   if (!checked) return checkThen(kind, () => exportAs(kind, true));
-  exporting = true; flush();
+  exporting = true; flush(); RENDER_CARD = !!card;
   const one = /1$/.test(kind); if (one) kind = kind.slice(0, -1);
   try {
     if (kind === 'print'){
@@ -2035,7 +2146,7 @@ async function exportAs(kind, checked){
     else {
       const { canvas, scale, pages } = await renderCanvas(3, one);
       for (let i = 0; i < pages.length; i++)
-        files.push([`${baseName()} - ${one ? 'One page' : 'Page ' + (i + 1)}.${kind}`, await toBlob(pageCanvas(canvas, scale, pages[i]), kind === 'png' ? 'image/png' : 'image/jpeg', .95)]);
+        files.push([card ? `${baseName()}${pages.length > 1 ? ' - Page ' + (i + 1) : ''}.${kind}` : `${baseName()} - ${one ? 'One page' : 'Page ' + (i + 1)}.${kind}`, await toBlob(pageCanvas(canvas, scale, pages[i]), kind === 'png' ? 'image/png' : 'image/jpeg', .95)]);
     }
     let last = '';
     for (let i = 0; i < files.length; i++){
@@ -2046,7 +2157,7 @@ async function exportAs(kind, checked){
     else if (last === 'disk') toast(`Saved ${files.length === 1 ? files[0][0] : files.length + ' images'} in Documents ▸ State Express Invoices ▸ Exports`, 4500);
     else toast('Saved ' + (files.length === 1 ? files[0][0] : files.length + ' images'));
   } catch (e){ toast(e?.message || 'Export failed. Try again.', 5000); }
-  finally { exporting = false; }
+  finally { exporting = false; RENDER_CARD = false; }
 }
 
 /* ───────────── menus, dialogs, toast ───────────── */
@@ -2125,6 +2236,8 @@ function setup(){
     document.querySelectorAll('.seg [data-view]').forEach(x => x.classList.toggle('on', (x.dataset.view === 'preview') === pv));
     fitPreview();
   }));
+  document.querySelector('.pseg').addEventListener('click', e => { const b = e.target.closest('[data-pv]'); if (b) setPvCard(b.dataset.pv === 'card'); });
+  document.querySelector('[data-cardpng]').addEventListener('click', () => exportAs('png', true, true));
   $('#modalBg').addEventListener('mousedown', e => { if (e.target.id === 'modalBg') closeSheet(); });
   document.addEventListener('click', e => { if (!e.target.closest('#exportMenu')) closeMenu(); });
   document.addEventListener('keydown', e => {
