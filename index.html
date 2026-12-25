@@ -455,7 +455,7 @@ body{overflow:hidden}
 .btn.green{background:#2e9d68;border-color:#2e9d68;color:#fff}
 .pv-dl{min-height:32px;padding:0 14px;font-size:13px;position:absolute;right:12px}
 /* phone: Proforma / Order card sits at the bottom, right above Edit / Preview, within thumb reach */
-@media (max-width:900px){ .pv-tabs{order:2;justify-content:flex-start;padding:10px 14px;background:var(--bg-1);border-top:1px solid var(--line)} .pv-dl{right:14px;min-height:38px} .pseg button{padding:11px 14px} }
+@media (max-width:900px){ .prev{position:relative} .pv-tabs{position:absolute;left:0;right:0;bottom:12px;z-index:5;justify-content:flex-start;padding:0 14px;background:none;border:0;pointer-events:none} .pv-tabs>*{pointer-events:auto;box-shadow:0 6px 20px rgba(0,0,0,.35)} .pv-dl{right:14px;min-height:38px} .pseg button{padding:11px 14px} .prev .pv-scroll{padding-bottom:76px} }
 .h3-note{font-size:11px;font-weight:500;color:var(--text-3);margin-left:8px;text-transform:none;letter-spacing:0}
 .row.btns{gap:10px}.row.btns .btn{flex:1;justify-content:center;min-height:40px}.row.btns .btn:not(.primary):not(.green){background:var(--bg-3);border:1px solid var(--line);color:var(--text)}
 /* order card (printable) */
