@@ -2,8 +2,7 @@ name: Build Mac app
 on:
   workflow_dispatch:
   push:
-    # screen-only changes (index.src.html) reach the app through its own updater, so they don't build a new DMG
-    paths: ['mac/**', '!mac/index.src.html', '!mac/ui-version.json', '.github/workflows/build-mac.yml']
+    paths: ['mac/**', '.github/workflows/build-mac.yml']
 permissions:
   contents: write
 jobs:
@@ -17,7 +16,6 @@ jobs:
         run: |
           mkdir -p mac/app
           cp mac/index.src.html mac/app/index.html
-          cp mac/ui-version.json mac/app/version.json
       - name: Build universal .app (Apple Silicon + Intel)
         working-directory: mac
         run: |
@@ -41,4 +39,4 @@ jobs:
           TAG="mac-v${{ github.run_number }}"
           gh release create "$TAG" out/Proforma-Invoices.dmg out/Proforma-Invoices.zip \
             --title "Proforma Invoices for Mac ($TAG)" \
-            --notes "Download Proforma-Invoices.dmg, drag the app into Applications. First launch: right-click the app, choose Open, then Open again. From this version on, updates arrive inside the app."
+            --notes "Download Proforma-Invoices.dmg, drag the app into Applications. First launch: right-click the app, choose Open, then Open again."
