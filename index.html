@@ -431,6 +431,7 @@ body{overflow:hidden}
 .top{flex:none;height:52px;display:flex;align-items:center;gap:10px;padding:0 14px;padding-top:env(safe-area-inset-top);border-bottom:1px solid var(--line);box-sizing:content-box}
 .top .ttl{font-weight:700;font-size:15px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
 .top .sp{flex:1}
+.top #btnNew{height:40px;padding:0 22px;font-size:16px;font-weight:700;border-radius:11px}
 .cols{flex:1;min-height:0;display:grid;grid-template-columns:minmax(380px,460px) minmax(0,1fr)}
 .pane{min-width:0;min-height:0}
 .form{overflow:auto;padding:16px 16px 28px;border-right:1px solid var(--line);-webkit-overflow-scrolling:touch}
@@ -597,7 +598,7 @@ body{overflow:hidden}
 </head>
 <body>
 <div class="lite" id="lite">
-  <header class="top"><div class="ttl">Proforma Invoice</div><div class="sp"></div><button class="btn theme-btn" id="btnTheme" aria-label="Switch light or dark mode" title="Light / dark mode"><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg></button><button class="btn" id="btnNew">New</button></header>
+  <header class="top"><div class="ttl">Proforma Invoice</div><div class="sp"></div><button class="btn theme-btn" id="btnTheme" aria-label="Switch light or dark mode" title="Light / dark mode"><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg></button><button class="btn primary" id="btnNew">New</button></header>
   <div class="cols">
     <main class="pane form" id="form"></main>
     <section class="pane prev" id="preview"><div class="pv-tabs"><div class="pseg" role="tablist"><button data-pv="inv" class="on" role="tab">Proforma</button><button data-pv="card" role="tab">Order card</button></div><button class="btn green pv-dl" data-cardpng hidden>Download PNG</button></div><div class="pv-scroll" id="pvScroll"><div class="paper-wrap" id="paperWrap"></div></div></section>
