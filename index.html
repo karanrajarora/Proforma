@@ -1123,7 +1123,7 @@ const markSVG = (cls, fill) => `<svg class="${cls||''}" viewBox="0 0 100 100" ar
 let db = { invoices:[], currentId:null, counter:START_NUMBER, askedBackup:false, tint:'gray', updatedAt:0 };
 let cur = null, query = '', saveTimer = null, storageOK = true;
 
-const blankItem = kind => ({ id:uid(), kind:kind || 'straw', name: kind === 'other' ? '' : 'Paper Straw', mm:'', inch:'', colour:'Mix', colourOther:'', pktStraws:'50', boxPkt:'100', wrap:false, hsn: kind === 'other' ? '' : HSN_DEFAULT, boxes:'', taxed:kind !== 'other', note:'', qty:'', price:'' });
+const blankItem = kind => ({ id:uid(), kind:kind || 'straw', name: kind === 'other' ? '' : 'Paper Straw', mm:'', inch:'', colour:'White', colourOther:'', pktStraws:'50', boxPkt:'100', wrap:false, hsn: kind === 'other' ? '' : HSN_DEFAULT, boxes:'', taxed:kind !== 'other', note:'', qty:'', price:'' });
 const NUM_DEFAULT = 'SEI-Proforma';
 const nextNumber = () => NUM_DEFAULT;
 /* the counter only moves when a number is really used (first edit, duplicate, or a number typed by hand) */
@@ -1317,6 +1317,98 @@ function qfCustomer(src, t){
   return null;
 }
 
+/* Order shorthand, read before anything else. First number = diameter in mm, then length in inches.
+   88, 8 8, 8x8, 8 X 8, 8 into 8 are the same size; 810 = 8x10, 108 = 10x8, 1010 = 10x10.
+   W / M / B or the full word gives the colour, with or without a space. A number next to a size is boxes.
+   Rewrites "5 88w 3 810" as "5 boxes 8x8 white, 3 boxes 8x10"; anything else in the text is left as typed. */
+const QF_DIA = [6, 8, 10, 12];
+function qfSplitSize(d){
+  if (!/^[1-9]\d{1,3}$/.test(d)) return null;
+  for (const m of QF_DIA){ const a = String(m), b = d.slice(a.length);
+    if (d.startsWith(a) && /^[1-9]\d?$/.test(b) && +b >= 6 && +b <= 14) return { mm:a, inch:b }; }
+  return null;
+}
+function qfCompact(text, warn){
+  const NUMW = { one:1, two:2, three:3, four:4, five:5, six:6, seven:7, eight:8, nine:9, ten:10, eleven:11, twelve:12, fifteen:15, twenty:20 };
+  const COL = { w:'white', white:'white', m:'mix', mix:'mix', mixed:'mix', b:'black', black:'black' };
+  const isUnit = w => /^(?:box|boxes|bx|cartons?|ctns?|pet+(?:y|i|ies|is)|packets?|pkts?|pks?|packs?)$/.test(w);
+  const isWrap = w => /^(?:wrap|wrapped|individual|individually|single|iw)$/.test(w);
+  const STOP = /^(?:freight|packing|packaging|transport|transportation|courier|loading|handling|printing|labour|labor|charges?|cost|fees?|number|no|invoice|pi|proforma|dated?|on|gst|igst|tax|vat|advance|adv|dispatch|before|within|delivery|gsm|phone|mobile|plot|sector|se|item)$/;
+  /* dates, "7-10 days" and long numbers are never sizes */
+  const MASK = /\b\d{1,2}[\/.-]\d{1,2}(?:[\/.-]\d{2,4})?(?=\s|$|,)(?=.*)|\b\d{1,2}(?:st|nd|rd|th)?\s*(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?(?:\s*,?\s*\d{4})?\b|\b\d+\s*(?:-|to)\s*\d+\s*(?:working\s*)?days?\b|\b\d{5,}\b|\b(?:1\s*)?(?:box|carton|pet+(?:y|i))\s*(?:=|has|contains|is)\s*\d+\s*(?:packets?|pkts?|pks?|packs?)\b|\b\d+\s*(?:packets?|pkts?|pks?|packs?|straws?|pcs|pieces)\s*(?:per|in\s*(?:a|1|one|each|every)|each|a|\/)\s*(?:box|carton|pet+(?:y|i)|packet|pkt|pack)\b|\b(?:address|notes?|comments?|remarks?|ex[\s-]*factory)\b[^\n;]*/gi;
+  const T = []; const push = (k, v, s, e, x) => T.push({ k, v, s, e, ...x });
+  const scan = (from, to) => { const re = /\d+(?:\.\d+)?|[a-z\u0900-\u097f]+|\n|[^\s]/gi; re.lastIndex = from; let m;
+    while ((m = re.exec(text)) && m.index < to){ const v = m[0], l = v.toLowerCase(), s = m.index, e = s + v.length;
+      if (/^\d/.test(v)) push('n', v, s, e);
+      else if (NUMW[l]) push('n', String(NUMW[l]), s, e);
+      else if (l === 'x' || l === '×' || l === '*' || l === 'into' || l === 'by') push('x', l, s, e);
+      else if (l === 'mm') push('mm', l, s, e);
+      else if (/^(?:inch|inches|inchs|in|"|″|”|“)$/.test(l)) push('in', l, s, e);
+      else if (isUnit(l)) push('u', l, s, e);
+      else if (COL[l]) push('c', COL[l], s, e);
+      else if (isWrap(l)) push('wr', l, s, e);
+      else if (l === 'at' || l === '@' || l === 'rate' || l === 'rs' || l === '₹') push('at', l, s, e);
+      else if (l === 'of' || l === 'paper' || l === 'straw' || l === 'straws') push('f', l, s, e);
+      else if (l === ',' || l === '-' || l === '=' || l === ':' || l === '+' || l === '&' || l === 'and' || l === '.' || l === ';' || l === '(' || l === ')' || l === '–') push('s', l, s, e);
+      else if (l === '\n') push('nl', l, s, e);
+      else push('o', l, s, e); } };
+  let p = 0, mm; while ((mm = MASK.exec(text))){ scan(p, mm.index); push('o', '§', mm.index, mm.index + mm[0].length); p = mm.index + mm[0].length; if (!mm[0].length) MASK.lastIndex++; }
+  scan(p, text.length);
+  T.forEach((t, i) => { if (t.k !== 'n') return; const a = T[i - 1], b = T[i + 1];
+    if (b && b.k === 'o' && /^(?:%|percent|per|days?|working|st|nd|rd|th|gsm|rupees?|pcs|pieces|\/)$/.test(b.v)) t.k = 'o';
+    else if (a && a.k === 'o' && (STOP.test(a.v) || a.v === '#')) t.k = 'o';
+    else if (a && a.k === 's' && T[i - 2] && T[i - 2].k === 'o' && STOP.test(T[i - 2].v) && /^[:=.\-]$/.test(a.v)) t.k = 'o';
+    else if (a && a.k === 'at' && T[i - 2] && T[i - 2].k === 'o' && STOP.test(T[i - 2].v)) t.k = 'o';
+    else if (b && b.k === 'f' && /^straws?$/.test(b.v) && !(a && (a.k === 'n' || a.k === 'u' || a.k === 'x' || a.k === 'f'))) t.k = 'o'; });
+  const N = i => T[i] && T[i].k === 'n', K = (i, k) => T[i] && T[i].k === k;
+  /* a size starting at token i → { mm, inch, next, short } */
+  const sizeAt = i => {
+    if (!N(i)) return [];
+    const out = [], end = (j, o) => { if (K(j, 'in')) j++; out.push({ ...o, next:j }); };
+    let j = i + 1; const hasMm = K(j, 'mm'); if (hasMm) j++;
+    if (K(j, 'x') && N(j + 1)) end(K(j + 2, 'mm') ? j + 3 : j + 2, { mm:T[i].v, inch:T[j + 1].v });
+    else if (hasMm){ let q = j; if (K(q, 's') && T[q].v === ',') q++; if (N(q) && K(q + 1, 'in')) end(q + 1, { mm:T[i].v, inch:T[q].v }); else out.push({ mm:T[i].v, inch:'8', next:j }); }
+    else {
+      const c = !K(i + 1, 'u') && qfSplitSize(T[i].v); if (c) end(i + 1, { ...c, short:true });
+      if (QF_DIA.includes(+T[i].v) && N(i + 1) && /^\d{1,2}$/.test(T[i + 1].v) && +T[i + 1].v >= 6 && +T[i + 1].v <= 14 && !K(i + 2, 'u') && !K(i + 2, 'x') && !K(i + 2, 'mm')) end(i + 2, { mm:T[i].v, inch:T[i + 1].v, short:true });
+    }
+    return out; };
+  const mods = (j, o) => { for (;;){ if (K(j, 'c')){ o.col = T[j].v; j++; } else if (K(j, 'wr')){ o.wrap = true; j++; } else if (K(j, 'f')) j++; else return j; } };
+  const priceAt = (j, o) => { let q = j; while (K(q, 'at') || (q > j && K(q, 's') && T[q].v === '.')) q++; if (q > j && N(q)){ o.price = T[q].v; return q + 1; } return j; };
+  const gap = j => { let c = 0; while (K(j, 's') || K(j, 'nl')){ c += K(j, 'nl') ? .6 : /^[,;]|and$/.test(T[j].v) ? .5 : .1; j++; } return [j, c]; };
+  const qtyAt = j => { if (!N(j) || +T[j].v <= 0) return null; if (K(j + 1, 'u')) return { n:T[j].v, u:T[j + 1].v, next:j + 2, c:0 };
+    return /^\d{1,4}$/.test(T[j].v) && !K(j + 1, 'mm') && !K(j + 1, 'x') && !K(j + 1, 'in') ? { n:T[j].v, u:'boxes', next:j + 1, c:.2 } : null; };
+  /* cheapest reading of the text from token i on */
+  const memo = {};
+  const best = i => {
+    if (i >= T.length) return { c:0, items:null };
+    if (memo[i]) return memo[i];
+    const t = T[i]; let r = null;
+    const tryIt = (c, item, next) => { const b = best(next); if (!r || c + b.c < r.c - 1e-9) r = { c:c + b.c, item, i, next, rest:b }; };
+    const q = qtyAt(i);
+    if (q){ let [j, g] = gap(q.next); if (q.c && g >= .6 && qfSplitSize(q.n)) g += 5; const o0 = {}; j = mods(j, o0);
+      for (const z of sizeAt(j)){ const o = { ...o0, ...z, n:q.n, u:q.u }; let e = mods(z.next, o); e = priceAt(e, o); e = mods(e, o); tryIt(g, o, e); } }
+    const pre = {}; const j0 = K(i, 'c') || K(i, 'wr') ? mods(i, pre) : i;
+    for (const z of sizeAt(j0)){
+      const o = { ...pre, ...z }; let e = mods(z.next, o); const [j, g] = gap(e), q2 = qtyAt(j);
+      if (q2){ const o2 = { ...o, n:q2.n, u:q2.u }; let e2 = mods(q2.next, o2); e2 = priceAt(e2, o2); tryIt(.1 + q2.c + g, o2, e2); }
+      { const o1 = { ...o }; const e1 = priceAt(e, o1); const q3 = e1 > e ? qtyAt(gap(e1)[0]) : null; if (q3 && q3.c === 0) tryIt(.1 + gap(e1)[1], { ...o1, n:q3.n, u:q3.u }, q3.next); tryIt(2, o1, e1); }
+    }
+    tryIt(t.k === 'n' ? (qfSplitSize(t.v) ? 2.5 : 1.5) : t.k === 'u' ? 1 : t.k === 'o' ? 0 : t.k === 's' || t.k === 'nl' ? 0 : .2, null, i + 1);
+    return memo[i] = r; };
+  const picks = []; for (let r = best(0); r && r.next !== undefined; r = r.rest) if (r.item) picks.push(r);
+  if (!picks.some(r => r.item.short)) return text;
+  const out = []; let at = 0;
+  for (const r of picks){ const o = r.item, s = T[r.i].s, e = T[r.next - 1].e, z = `${o.mm}x${o.inch}`;
+    if (!o.n){
+      /* a size with no quantity: say so, unless it is only a number inside a name */
+      const line = text.slice(text.lastIndexOf('\n', s - 1) + 1, s).trim(); if (o.short && !o.col && /[a-z]$/i.test(line)) continue;
+      warn.push(`${o.mm} mm × ${o.inch} inches${o.col ? ' ' + o.col : ''}: no quantity. Write it like “5 ${text.slice(s, e).trim()}”.`);
+      out.push(text.slice(at, s)); at = e; continue; }
+    out.push(text.slice(at, s).replace(/[,;\s]*$/, m => m.includes('\n') ? '\n' : m ? ' ' : ''), (out.length ? ', ' : ' ') + `${o.n} ${o.u} ${z}${o.col ? ' ' + o.col : ''}${o.wrap ? ' individually wrapped' : ''}${o.price ? ' at ' + o.price : ''} `); at = e; }
+  out.push(text.slice(at));
+  return out.join('');
+}
 function parseOrder(text){
   const out = { customer:'', address:null, number:null, date:null, tint:null, items:[], extras:[], gst:null, taxRate:null, taxName:null,
     advance:null, dispatch:null, delivery:null, exMode:null, exText:null, roundOff:null, defaults:false, append:false, warnings:[], assumed:[], understood:0 };
@@ -1326,11 +1418,12 @@ function parseOrder(text){
     if (nName) return line;
     let m = /(^|[\s,;])n\s*[-:]?\s+(\S.*\S|\S)\s+-?\s*n(?=$|[\s,;.])/i.exec(line)          // N name N
          || /(^|[\s,;])n\s*[-:]?\s*(\S.*\S|\S)\s*-\s*n(?=$|[\s,;.])/i.exec(line)            // N-name-N
-         || /(^|[\s,;])n\s*[-:]\s*([^,;\n]+?)(?=\s*(?:[,;]|$|\s\d+(?:\.\d+)?\s*(?:boxes|box|pet+(?:y|i|ies|is)|packets?|pkts?|pks?|cartons?)\b))/i.exec(line); // n-name
+         || /(^|[\s,;])n\s*[-:]\s*([^,;\n]+?)(?=\s*(?:[,;]|$|\s\d+(?:\.\d+)?\s*(?:boxes|box|pet+(?:y|i|ies|is)|packets?|pkts?|pks?|cartons?)\b|\s\d{1,4}\s+\d|\s\d{2,4}\s?[mwb]\b))/i.exec(line); // n-name
     if (!m) return line;
     nName = m[2].replace(/^[\s:-]+|[\s:-]+$/g, '').trim();
     return line.slice(0, m.index) + m[1] + ' ' + line.slice(m.index + m[0].length);
   }).join('\n');
+  raw = qfCompact(raw, out.warnings);
   let src = raw.replace(/\s+/g, ' ').trim();
   if (nName){ out.customer = nName === nName.toLowerCase() ? qfCap(nName) : nName; }
   if (!src) return nName ? (out.understood = 1, out) : out;
@@ -1490,7 +1583,7 @@ function parseOrder(text){
   const leadWrap = anchors.length && !sizeFirst && WRAP_POS.test(t.slice(0, anchors[0].start)) && !WRAP_NEG.test(t.slice(0, anchors[0].start));
   const allWrap = !!leadWrap || (/\b(?:all|every|everything|both|these|them)\b[^,;]{0,25}\bwrap(?:ped|ping)?\b/.test(t) && !WRAP_NEG.test(t));
   chunks.forEach(({ a, text }, idx) => {
-    const it = { name:'Paper Straw', mm:'', inch:'', colour:'Mix', colourOther:'', pktStraws:null, boxPkt:null, price:null, per:null, unit:a.unit, n:a.n, taxed:null, note:'', sizeAssumed:false, lenAssumed:false, wrap:false };
+    const it = { name:'Paper Straw', mm:'', inch:'', colour:'White', colourOther:'', pktStraws:null, boxPkt:null, price:null, per:null, unit:a.unit, n:a.n, taxed:null, note:'', sizeAssumed:false, lenAssumed:false, wrap:false };
     let s = ' ' + text + ' ';
     s = s.replace(/§(\d+)§/g, (_, i) => { const d = defs[+i]; if (d.kind === 'box') it.boxPkt = String(d.n); else it.pktStraws = String(d.n); return ' '; });
     s = s.replace(/§N(\d+)§/g, (_, i) => { it.note = notes[+i] || ''; return ' '; });
@@ -1528,7 +1621,8 @@ function parseOrder(text){
 
   /* nothing usable */
   const anySetting = [out.gst, out.advance, out.dispatch, out.delivery, out.roundOff, out.exMode, out.date, out.number, out.tint, out.address].some(v => v !== null);
-  if (!out.items.length && !out.extras.length && out.customer === '' && !anySetting && !out.defaults)
+  if (out.warnings.length){ /* already said what is missing */ }
+  else if (!out.items.length && !out.extras.length && out.customer === '' && !anySetting && !out.defaults)
     out.warnings.push('I couldn’t find a quantity. Try: “5 boxes of 8 mm 8 inch mix, 3 boxes of 6 mm 8 inch white, for Sharma Traders”.');
   else if (!out.items.length && /\b\d+\s*(?:mm|inch|x\s*\d)/.test(t))
     out.warnings.push('I found a size but no quantity. Say how many boxes or packets.');
@@ -1650,7 +1744,7 @@ function qfHTML(){
   }
   return `<section class="group"><h3>Quick fill</h3><div class="card">
     <div class="row full ta"><textarea id="qf-text" rows="4" spellcheck="false" placeholder="Type or dictate. Example: 5 boxes of 8 mm 8 inch mix, 3 boxes of 6 mm 8 inch white, for Sharma Traders, round off">${esc(qf.text)}</textarea></div>
-    <div class="qf-help${qfHelpOpen ? '' : ' hide'}"><div class="qfh-t">Quick fill shortcuts <small>one item per line, in any order</small></div><div class="qfh-ex">N Topcare Hygiene N<br>5 88w<br>3 810m<br>advance 70%</div><div class="qfh-g"><div><code>N Topcare N</code><span>Customer name. A few letters are enough for a saved customer. Also <code>n-Topcare</code></span></div><div><code>5 88w</code><span>5 boxes · 8 mm × 8 inches · White</span></div><div><code>88w 5</code><span>Same thing, number after the size</span></div><div><code>3 810m</code><span>3 boxes · 8 × 10 · Mix</span></div><div><code>2 108b</code><span>2 boxes · 10 × 8 · Black</span></div><div><code>8x10 W</code><span>8 mm × 10 inches, White. First number is always mm. Also “8 into 10”</span></div><div><code>M / W / B</code><span>Mix · White · Black. No letter means Mix</span></div><div><code>10 pkt 88w</code><span>Packets instead of boxes (petty / carton = box)</span></div><div><code>5 88w wrapped</code><span>Individually wrapped</span></div><div><code>5 88w at 11.5</code><span>Your own price per packet</span></div><div><code>advance 70%</code><span>The rest is before dispatch</span></div><div><code>freight 500</code><span>Adds a freight line (also packing, transport)</span></div><div><code>round off</code><span>Round the total to whole rupees</span></div><div><code>no gst</code><span>Invoice without GST</span></div><div><code>address Karol Bagh</code><span>Customer address</span></div><div><code>note urgent order</code><span>Note on the item</span></div><div><code>general</code><span>Use the standard defaults</span></div></div></div>
+    <div class="qf-help${qfHelpOpen ? '' : ' hide'}"><div class="qfh-t">Quick fill shortcuts <small>one item per line, in any order</small></div><div class="qfh-ex">N Topcare Hygiene N<br>5 88w<br>3 810m<br>advance 70%</div><div class="qfh-g"><div><code>N Topcare N</code><span>Customer name. A few letters are enough for a saved customer. Also <code>n-Topcare</code></span></div><div><code>5 88w</code><span>5 boxes · 8 mm × 8 inches · White</span></div><div><code>88w 5</code><span>Same thing, number after the size</span></div><div><code>3 810m</code><span>3 boxes · 8 × 10 · Mix</span></div><div><code>2 108b</code><span>2 boxes · 10 × 8 · Black</span></div><div><code>5 810</code><span>5 boxes · 8 × 10 · White. First number is always mm</span></div><div><code>5 8 x 10 w</code><span>Same. Spaces, x, “into” or no gap all work</span></div><div><code>M / W / B</code><span>Mix · White · Black. No letter means White</span></div><div><code>10 pkt 88w</code><span>Packets instead of boxes (petty / carton = box)</span></div><div><code>5 88w wrapped</code><span>Individually wrapped</span></div><div><code>5 88w at 11.5</code><span>Your own price per packet</span></div><div><code>advance 70%</code><span>The rest is before dispatch</span></div><div><code>freight 500</code><span>Adds a freight line (also packing, transport)</span></div><div><code>round off</code><span>Round the total to whole rupees</span></div><div><code>no gst</code><span>Invoice without GST</span></div><div><code>address Karol Bagh</code><span>Customer address</span></div><div><code>note urgent order</code><span>Note on the item</span></div><div><code>general</code><span>Use the standard defaults</span></div></div></div>
     <div class="qf-bar"><span>Tap Fill invoice · ⌘/Ctrl + Enter on a keyboard</span><button class="btn qf-q${qfHelpOpen ? ' on' : ''}" data-act="qf-help" title="Shortcuts" aria-label="Quick fill shortcuts">?</button><button class="btn primary" data-act="qf-fill">Fill invoice</button></div>${res}
   </div></section>`;
 }
@@ -2519,6 +2613,7 @@ function loadDraft(){
     const d = JSON.parse(localStorage.getItem(DRAFT) || 'null'); if (!d || !d.cur || !Array.isArray(d.cur.items)) return;
     db.counter = d.counter || START_NUMBER; db.tint = d.tint || 'gray'; cur = d.cur;
     if (/^SE\d+$/i.test(String(cur.number || '').trim())) cur.number = NUM_DEFAULT;
+    cur.items.forEach(it => { if (it.kind !== 'other' && it.colour === 'Mix' && !it.mm && !it.inch && !it.qty && !it.price) it.colour = 'White'; });
     cur.address ??= ''; cur.tint ||= 'gray'; cur.roundOff ??= false; cur.taxName ||= 'GST'; cur.taxRate ??= '18';
     cur.items.forEach(it => { it.kind ||= 'straw'; it.note ??= ''; it.boxes ??= ''; it.taxed ??= true; });
   } catch {}
