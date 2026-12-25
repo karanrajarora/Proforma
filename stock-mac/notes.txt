@@ -1,1 +1,1 @@
-Check now button in neon. Team page: Reorder now and finished stock red in black and white
+Pop-ups close in one click: a cross stays at the top and the buttons at the bottom, no scrolling. Check now in neon
