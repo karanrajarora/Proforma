@@ -1,1 +1,1 @@
-Softer colours in Insights
+Team page and operator page are always dark
