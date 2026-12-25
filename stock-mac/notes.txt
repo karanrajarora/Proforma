@@ -1,1 +1,1 @@
-Team page and operator page are always dark
+Team page: sizes side by side in blocks, Text view removed
