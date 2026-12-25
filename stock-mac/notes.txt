@@ -1,1 +1,1 @@
-Team page: sizes side by side in blocks, Text view removed
+Team page: sizes side by side, an icon for each colour, Text view removed
