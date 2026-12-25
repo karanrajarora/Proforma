@@ -1391,7 +1391,7 @@ function qfCompact(text, warn){
     const pre = {}; const j0 = K(i, 'c') || K(i, 'wr') ? mods(i, pre) : i;
     for (const z of sizeAt(j0)){
       const o = { ...pre, ...z }; let e = mods(z.next, o); const [j, g] = gap(e), q2 = qtyAt(j);
-      if (q2){ const o2 = { ...o, n:q2.n, u:q2.u }; let e2 = mods(q2.next, o2); e2 = priceAt(e2, o2); tryIt(.1 + q2.c + g, o2, e2); }
+      if (q2 && !(q2.c && g >= .5 && qfSplitSize(q2.n))){ const o2 = { ...o, n:q2.n, u:q2.u }; let e2 = mods(q2.next, o2); e2 = priceAt(e2, o2); tryIt(.1 + q2.c + g, o2, e2); }
       { const o1 = { ...o }; const e1 = priceAt(e, o1); const q3 = e1 > e ? qtyAt(gap(e1)[0]) : null; if (q3 && q3.c === 0) tryIt(.1 + gap(e1)[1], { ...o1, n:q3.n, u:q3.u }, q3.next); tryIt(2, o1, e1); }
     }
     tryIt(t.k === 'n' ? (qfSplitSize(t.v) ? 2.5 : 1.5) : t.k === 'u' ? 1 : t.k === 'o' ? 0 : t.k === 's' || t.k === 'nl' ? 0 : .2, null, i + 1);
