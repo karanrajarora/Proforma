@@ -454,7 +454,8 @@ body{overflow:hidden}
 .pseg button.on{background:var(--accent);color:#fff}.pseg button[data-pv=card].on{background:#2e9d68}
 .btn.green{background:#2e9d68;border-color:#2e9d68;color:#fff}
 .pv-dl{min-height:32px;padding:0 14px;font-size:13px;position:absolute;right:12px}
-@media (max-width:520px){ .pv-tabs{justify-content:flex-start} }
+/* phone: Proforma / Order card sits at the bottom, right above Edit / Preview, within thumb reach */
+@media (max-width:900px){ .pv-tabs{order:2;justify-content:flex-start;padding:10px 14px;background:var(--bg-1);border-top:1px solid var(--line)} .pv-dl{right:14px;min-height:38px} .pseg button{padding:11px 14px} }
 .h3-note{font-size:11px;font-weight:500;color:var(--text-3);margin-left:8px;text-transform:none;letter-spacing:0}
 .row.btns{gap:10px}.row.btns .btn{flex:1;justify-content:center;min-height:40px}.row.btns .btn:not(.primary):not(.green){background:var(--bg-3);border:1px solid var(--line);color:var(--text)}
 /* order card (printable) */
